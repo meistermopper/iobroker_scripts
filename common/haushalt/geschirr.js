@@ -23,6 +23,7 @@ const IDS = {
   ecoEnergy: `miele-unbound.0.${DEVICE_ID}.eco.energy`,
   ecoWater: `miele-unbound.0.${DEVICE_ID}.eco.water`,
   totalWater: `miele-unbound.0.${DEVICE_ID}.eco.totalWater`,
+  dosContainersJson: `miele-unbound.0.${DEVICE_ID}.eco.dosContainersJson`,
   strompreis: "0_userdata.0.Energie.Strompreise.akt_Preis",
 
   // Visualisierung & Status
@@ -35,6 +36,7 @@ const IDS = {
 const DAY_START = "08:00";
 const DAY_END = "20:00";
 const START_NOTIFY_DELAY_MS = 10000; // 10 Sekunden Verzögerung vor Abruf der Endzeit
+const POWERDISK_WARN_PERCENT = 15; // Warnung zum Austausch der PowerDisk ab <= 15% Füllstand
 
 // Programm-Mapping (Rohwert -> Klartext)
 const PROGRAMME = {
@@ -137,6 +139,32 @@ let wasserStart = existsState(IDS.wasserStartSaved)
   ? getState(IDS.wasserStartSaved)?.val || null
   : null;
 let startNotifyTimer = null;
+
+/**
+ * Parses the AutoDos / PowerDisk container JSON from miele-unbound.
+ * Example payload: [{"groesseMl":400,"dosierungMl":65,"fuellstandProzent":28}]
+ * @returns {{ groesseMl: number | null, dosierungMl: number | null, fuellstandProzent: number | null } | null}
+ */
+function getPowerDiskInfo() {
+  if (!existsState(IDS.dosContainersJson)) return null;
+  const raw = getState(IDS.dosContainersJson)?.val;
+  if (!raw || typeof raw !== "string") return null;
+  try {
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed) && parsed.length > 0 && parsed[0] && typeof parsed[0] === "object") {
+      const container = parsed[0];
+      return {
+        groesseMl: typeof container.groesseMl === "number" ? container.groesseMl : null,
+        dosierungMl: typeof container.dosierungMl === "number" ? container.dosierungMl : null,
+        fuellstandProzent:
+          typeof container.fuellstandProzent === "number" ? container.fuellstandProzent : null,
+      };
+    }
+  } catch (e) {
+    console.warn(`[Geschirrspüler] Failed to parse dosContainersJson: ${e.message}`);
+  }
+  return null;
+}
 
 // --- 3. EVENT-LISTENER & LOGIK ---
 
@@ -268,6 +296,22 @@ on({ id: IDS.status, change: "ne" }, (obj) => {
 
     const wasserZeile = typeof wasserL === "number" ? `Wasser: ${wasserL} l\n` : "";
 
+    // PowerDisk-Status auswerten und bei niedrigem Füllstand Warnhinweis ergänzen
+    const powerDisk = getPowerDiskInfo();
+    const isPowerDiskLow =
+      powerDisk !== null &&
+      typeof powerDisk.fuellstandProzent === "number" &&
+      powerDisk.fuellstandProzent <= POWERDISK_WARN_PERCENT;
+
+    let powerDiskZeile = "";
+    if (isPowerDiskLow) {
+      const details = [];
+      if (powerDisk.dosierungMl !== null) details.push(`Dosierung: ${powerDisk.dosierungMl} ml`);
+      if (powerDisk.groesseMl !== null) details.push(`Größe: ${powerDisk.groesseMl} ml`);
+      const detailSuffix = details.length > 0 ? ` (${details.join(", ")})` : "";
+      powerDiskZeile = `\n⚠️ PowerDisk austauschen: ${powerDisk.fuellstandProzent}%${detailSuffix}\n`;
+    }
+
     const meldetext =
       `<pre>💦 Der Geschirrspüler kann ausgeräumt werden.\n\n` +
       `Programm: ${programm}\n` +
@@ -275,16 +319,16 @@ on({ id: IDS.status, change: "ne" }, (obj) => {
       `Verbrauch: ${energieKwh.toFixed(2)} kWh (${euro} €)\n` +
       wasserZeile +
       `Heute gesamt: ${energieHeute.toFixed(2)} kWh (${euroHeute} €)\n` +
-      `Preis/kWh: ${strompreisProKWh.toFixed(3)} €</pre>`;
+      `Preis/kWh: ${strompreisProKWh.toFixed(3)} €` +
+      powerDiskZeile +
+      `</pre>`;
+
+    const voiceText = isPowerDiskLow
+      ? "Der Geschirrspüler kann ausgeräumt werden. Bitte die PowerDisk austauschen."
+      : "Der Geschirrspüler kann ausgeräumt werden.";
 
     const isDaytime = compareTime(DAY_START, DAY_END, "between");
-    sendGlobalNotify(
-      meldetext,
-      "Haushalt",
-      1,
-      isDaytime ? 50 : null,
-      "Der Geschirrspüler kann ausgeräumt werden.",
-    );
+    sendGlobalNotify(meldetext, "Haushalt", 1, isDaytime ? 50 : null, voiceText);
   }
 });
 
