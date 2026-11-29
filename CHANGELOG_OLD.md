@@ -4,6 +4,9 @@ This archive contains older changelog entries for the ioBroker Script Collection
 
 ---
 
+### [3.3.61] - 2026-11-21
+- fix(haushalt): persist start energy and fallback to state timestamp on restart in geschirr.js (geschirr.js)
+
 ### [3.3.60] - 2026-11-19
 - feat(abendlicht): add 3-stage sunset-lounge color progression for floor lamp (switch_abendlicht.js)
 

@@ -202,30 +202,68 @@ initLadeSystem();
 // --- 2.1 HELPER: ASYNCHRONE PAUSE, LADELEISTUNG & MESSWERTE ---
 
 /**
- * Sets the wallbox hardware station limit (60 or 160) on the fly.
- * No reboot/soft reset required as EVBox applies the limit dynamically.
+ * Sets the wallbox hardware station limit (60 or 160) on the fly and verifies
+ * that the OCPP adapter confirms the change (ack === true with targetLimit).
  * @param {number} targetLimit 60 (6A) or 160 (16A)
+ * @returns {Promise<boolean>} True if confirmed by OCPP, false on timeout/rejection
  */
 async function setWallboxStationLimit(targetLimit) {
-  const currentVal = Number(getState(IDS.wbLimit)?.val) || 0;
-  if (currentVal !== targetLimit) {
-    console.log(
-      `[EV3 Master] Changing wallbox limit from ${currentVal} to ${targetLimit} (deci-Ampere) on the fly...`,
+  const currentState = getState(IDS.wbLimit);
+  const currentVal = Number(currentState?.val) || 0;
+  const isAlreadyConfirmed = currentVal === targetLimit && currentState?.ack === true;
+
+  if (isAlreadyConfirmed) {
+    console.log(`[EV3 Master] Wallbox limit already confirmed at ${targetLimit}, no change needed.`);
+    return true;
+  }
+
+  console.log(
+    `[EV3 Master] Changing wallbox limit from ${currentVal} to ${targetLimit} (deci-Ampere) on the fly...`,
+  );
+  isChangingLimit = true;
+  if (stopTimer) {
+    clearTimeout(stopTimer);
+    stopTimer = null;
+  }
+
+  try {
+    setState(IDS.wbLimit, targetLimit);
+
+    // Wait up to 10s for ocpp.0 to acknowledge (ack: true) the target limit
+    const timeoutMs = 10000;
+    const pollIntervalMs = 500;
+    const startTime = Date.now();
+    let confirmed = false;
+
+    while (Date.now() - startTime < timeoutMs) {
+      await wait(pollIntervalMs);
+      const checkState = getState(IDS.wbLimit);
+      if (checkState?.ack === true && Number(checkState.val) === targetLimit) {
+        confirmed = true;
+        break;
+      }
+    }
+
+    if (confirmed) {
+      console.log(
+        `[EV3 Master] Wallbox limit confirmed by OCPP (ack: true): ${targetLimit} (${targetLimit / 10}A).`,
+      );
+      return true;
+    }
+
+    const finalState = getState(IDS.wbLimit);
+    const finalVal = finalState?.val;
+    const finalAck = !!finalState?.ack;
+    console.warn(
+      `[EV3 Master] Wallbox limit change to ${targetLimit} (${targetLimit / 10}A) NOT confirmed within ${timeoutMs / 1000}s (val=${finalVal}, ack=${finalAck}). Check ocpp.0 log!`,
     );
-    isChangingLimit = true;
-    if (stopTimer) {
-      clearTimeout(stopTimer);
-      stopTimer = null;
-    }
-    try {
-      setState(IDS.wbLimit, targetLimit);
-      await wait(1000); // 1s settling pause for OCPP transmission
-      console.log(`[EV3 Master] Wallbox limit successfully updated to ${targetLimit}.`);
-    } finally {
-      isChangingLimit = false;
-    }
-  } else {
-    console.log(`[EV3 Master] Wallbox limit already at ${targetLimit}, no change needed.`);
+    ev3Notify(
+      `⚠️ Wallbox-Limit (${targetLimit / 10}A) nicht bestätigt! Aktuell: ${finalVal} (ack=${finalAck}) – bitte ocpp.0-Log prüfen.`,
+      4,
+    );
+    return false;
+  } finally {
+    isChangingLimit = false;
   }
 }
 
