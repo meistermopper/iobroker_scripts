@@ -4,6 +4,9 @@ This archive contains older changelog entries for the ioBroker Script Collection
 
 ---
 
+### [3.3.62] - 2026-11-21
+- fix(haushalt): guard initial getState with existsState in geschirr.js (geschirr.js)
+
 ### [3.3.61] - 2026-11-21
 - fix(haushalt): persist start energy and fallback to state timestamp on restart in geschirr.js (geschirr.js)
 

@@ -8,7 +8,7 @@
 ![Language - JavaScript](https://img.shields.io/badge/Language-JavaScript-F7DF1E?logo=javascript&logoColor=black&style=flat-square)
 ![Linter - Biome](https://img.shields.io/badge/Linter-Biome-60A5FA?logo=biome&logoColor=white&style=flat-square)
 ![Editor](https://img.shields.io/badge/Editor-Antigravity%20IDE-blueviolet?style=flat-square)
-![Version](https://img.shields.io/badge/Version-3.3.67-success?style=flat-square)
+![Version](https://img.shields.io/badge/Version-3.3.68-success?style=flat-square)
 
 This repository contains my personal collection of automation scripts for ioBroker. These scripts control various aspects of my smart home, from energy optimization to room-specific controls.
 
@@ -102,6 +102,9 @@ Script management is separated between development (Antigravity IDE) and runtime
 
 ## 📝 Changelog
 
+### [3.3.68] - 2026-11-30
+- fix(bad): prevent motion sensor from re-triggering light after door switch-off (licht_bewegung_dunkel.js, licht_bewegung_dunkel.js)
+
 ### [3.3.67] - 2026-11-29
 - fix(charge-master): verify ocpp ack when changing wallbox station current limit (charge_master.js)
 
@@ -113,8 +116,5 @@ Script management is separated between development (Antigravity IDE) and runtime
 
 ### [3.3.63] - 2026-11-21
 - feat(haushalt): harmonize dishwasher state naming with waschen/trocknen schema (geschirr.js)
-
-### [3.3.62] - 2026-11-21
-- fix(haushalt): guard initial getState with existsState in geschirr.js (geschirr.js)
 
 Older entries can be found in the [Changelog Archive](CHANGELOG_OLD.md).

@@ -41,10 +41,15 @@ const HUE_BRI = "alias.0.bad_unten.licht.spiegel.bri"; // Helligkeit (absoluter 
 const HUE_CT = "alias.0.bad_unten.licht.spiegel.ct"; // Farbtemperatur (Kelvin)
 const SONOFF_PWR = "alias.0.bad_unten.licht.spots.POWER"; // An/Aus-Status der Decken-Spots
 
+// Lockout duration (ms) after door-triggered switch-off to prevent immediate BWM re-trigger
+const TUER_SPERRZEIT_MS = 5000;
+
 // Globale Variablen zur Verwaltung der Timer
 let timeoutAusschalten = null; // Speichert den Timer für die endgültige Abschaltung
 let timeoutVorwarnung = null; // Speichert den Timer für die Dimm-Vorwarnung
+let timeoutVorwarnungReset = null; // Stores the 5s restore timer after pre-warning dimming
 let timeoutGedenkpause = null; // Speichert einen kurzen Timer, um Sensor-"Flackern" zu entprellen
+let sperreBis = 0; // Timestamp until which BWM turn-on is locked after door-triggered off
 
 // --- 2. FUNKTIONEN ---
 
@@ -58,6 +63,8 @@ function istArbeitstag() {
 }
 
 async function lichtAn() {
+  if (Date.now() < sperreBis) return;
+
   const _jetzt = new Date();
   let bri = 30;
   let ct = 2700;
@@ -88,6 +95,7 @@ async function lichtAn() {
   // Bestehende Timer löschen
   if (timeoutAusschalten) clearTimeout(timeoutAusschalten);
   if (timeoutVorwarnung) clearTimeout(timeoutVorwarnung);
+  if (timeoutVorwarnungReset) clearTimeout(timeoutVorwarnungReset);
 
   // VORWARNUNG: Nach 25 Minuten kurz auf 10% dimmen
   timeoutVorwarnung = setTimeout(() => {
@@ -98,7 +106,8 @@ async function lichtAn() {
       //console.log("[Bad Unten] Vorwarnung: Dimme auf 10%");
 
       // Nach 5 Sekunden wieder auf den vorherigen Wert zurück (falls keine neue Bewegung kam)
-      setTimeout(() => {
+      timeoutVorwarnungReset = setTimeout(() => {
+        timeoutVorwarnungReset = null;
         if (timeoutAusschalten) setState(HUE_BRI, alterBri);
       }, 5000);
     }
@@ -113,6 +122,10 @@ async function lichtAn() {
 function lichtAus() {
   setState(HUE_ON, false);
   setState(SONOFF_PWR, false);
+  if (timeoutGedenkpause) {
+    clearTimeout(timeoutGedenkpause);
+    timeoutGedenkpause = null;
+  }
   if (timeoutAusschalten) {
     clearTimeout(timeoutAusschalten);
     timeoutAusschalten = null;
@@ -120,6 +133,10 @@ function lichtAus() {
   if (timeoutVorwarnung) {
     clearTimeout(timeoutVorwarnung);
     timeoutVorwarnung = null;
+  }
+  if (timeoutVorwarnungReset) {
+    clearTimeout(timeoutVorwarnungReset);
+    timeoutVorwarnungReset = null;
   }
   //console.log("[Bad Unten] Licht komplett aus");
 }
@@ -129,18 +146,41 @@ function lichtAus() {
 on({ id: ID_BWM, change: "any" }, (obj) => {
   if (timeoutGedenkpause) clearTimeout(timeoutGedenkpause);
 
+  if (!obj.state) return;
+
+  const neueBewegung = !obj.oldState?.val;
+
   timeoutGedenkpause = setTimeout(() => {
+    timeoutGedenkpause = null;
+    if (Date.now() < sperreBis) return;
+
     const occupancy = !!obj.state.val;
     const istDunkel = getState(ID_LUX)?.val <= 15;
     const bwmAktiv = getState(ID_BWM_ENABLE)?.val;
+    const lichtIstAn = Boolean(getState(HUE_ON)?.val || getState(SONOFF_PWR)?.val);
 
-    // Wenn Bewegung erkannt wird, Licht an oder Timer verlängern
-    if (occupancy && istDunkel && bwmAktiv) {
+    // Only turn light on for a fresh motion edge (false -> true); allow any update to extend timers while already on
+    if (occupancy && istDunkel && bwmAktiv && (lichtIstAn || neueBewegung)) {
       lichtAn();
     }
   }, 50); // Der 50ms Hardware-Delay
 });
 
 on({ id: ID_TUER, change: "gt" }, () => {
-  lichtAus();
+  const lichtWarAn = Boolean(getState(HUE_ON)?.val || getState(SONOFF_PWR)?.val);
+
+  if (lichtWarAn) {
+    // Activate timestamp-based lockout before switching off to block residual BWM triggers
+    sperreBis = Date.now() + TUER_SPERRZEIT_MS;
+    lichtAus();
+  }
+});
+
+// Clean up all active timers when the script is stopped or restarted
+onStop((callback) => {
+  if (timeoutGedenkpause) clearTimeout(timeoutGedenkpause);
+  if (timeoutAusschalten) clearTimeout(timeoutAusschalten);
+  if (timeoutVorwarnung) clearTimeout(timeoutVorwarnung);
+  if (timeoutVorwarnungReset) clearTimeout(timeoutVorwarnungReset);
+  callback();
 });

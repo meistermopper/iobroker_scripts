@@ -15,16 +15,18 @@ const ID_TUER = "alias.0.bad_oben.tuer.opened";
 const ID_LUX = "alias.0.bad_oben.bwm.illuminance_raw";
 const ID_BWM_ENABLE = "0_userdata.0.Licht.Bad_oben.BWM";
 const ID_LICHT = "alias.0.bad_oben.licht.POWER";
+const TUER_SPERRZEIT_MS = 5000;
 
 let timeoutAusschalten = null;
 let timeoutVorwarnung = null;
+let timeoutVorwarnungReset = null;
 let timeoutGedenkpause = null;
-let sperreNachTuer = false;
+let sperreBis = 0;
 
 // --- 2. FUNKTIONEN ---
 
 function lichtAn() {
-  if (sperreNachTuer) return;
+  if (Date.now() < sperreBis) return;
 
   if (getState(ID_LICHT)?.val === false) {
     setState(ID_LICHT, true);
@@ -34,12 +36,14 @@ function lichtAn() {
   // Bestehende Timer bei jeder neuen Bewegung zurücksetzen
   if (timeoutAusschalten) clearTimeout(timeoutAusschalten);
   if (timeoutVorwarnung) clearTimeout(timeoutVorwarnung);
+  if (timeoutVorwarnungReset) clearTimeout(timeoutVorwarnungReset);
 
   // VORWARNUNG: Nach 55 Minuten (3.300.000 ms) kurzes Flackern
   timeoutVorwarnung = setTimeout(() => {
     if (getState(ID_LICHT)?.val) {
       setState(ID_LICHT, false);
-      setTimeout(() => {
+      timeoutVorwarnungReset = setTimeout(() => {
+        timeoutVorwarnungReset = null;
         if (timeoutAusschalten) setState(ID_LICHT, true);
       }, 500);
     }
@@ -53,6 +57,10 @@ function lichtAn() {
 
 function lichtAus() {
   setState(ID_LICHT, false);
+  if (timeoutGedenkpause) {
+    clearTimeout(timeoutGedenkpause);
+    timeoutGedenkpause = null;
+  }
   if (timeoutAusschalten) {
     clearTimeout(timeoutAusschalten);
     timeoutAusschalten = null;
@@ -60,6 +68,10 @@ function lichtAus() {
   if (timeoutVorwarnung) {
     clearTimeout(timeoutVorwarnung);
     timeoutVorwarnung = null;
+  }
+  if (timeoutVorwarnungReset) {
+    clearTimeout(timeoutVorwarnungReset);
+    timeoutVorwarnungReset = null;
   }
   // console.log("[Bad Oben] Licht AUS");
 }
@@ -71,13 +83,20 @@ on({ id: ID_BWM, change: "any" }, (obj) => {
 
   if (!obj.state) return; // Sicherheitscheck
 
+  const neueBewegung = !obj.oldState?.val;
+
   timeoutGedenkpause = setTimeout(() => {
+    timeoutGedenkpause = null;
+    if (Date.now() < sperreBis) return;
+
     const occupancy = !!obj.state.val;
     const lux = getState(ID_LUX)?.val;
     const istDunkel = lux <= 15;
     const bwmAktiv = getState(ID_BWM_ENABLE)?.val;
+    const lichtIstAn = Boolean(getState(ID_LICHT)?.val);
 
-    if (occupancy && istDunkel && bwmAktiv) {
+    // Only turn light on for a fresh motion edge (false -> true); allow any update to extend timers while already on
+    if (occupancy && istDunkel && bwmAktiv && (lichtIstAn || neueBewegung)) {
       lichtAn();
     }
   }, 50);
@@ -86,15 +105,21 @@ on({ id: ID_BWM, change: "any" }, (obj) => {
 on({ id: ID_TUER, change: "ne" }, (obj) => {
   if (!obj.state?.val) return; // Nur reagieren, wenn Tür offen (true)
 
-  const lichtWarAn = getState(ID_LICHT)?.val;
+  const lichtWarAn = Boolean(getState(ID_LICHT)?.val);
 
   if (lichtWarAn) {
+    // Activate timestamp-based lockout before switching off to block residual BWM triggers
+    sperreBis = Date.now() + TUER_SPERRZEIT_MS;
     lichtAus();
-    sperreNachTuer = true;
     // console.log("[Bad Oben] Verlassen erkannt: Licht AUS & Sperre aktiv.");
-
-    setTimeout(() => {
-      sperreNachTuer = false;
-    }, 5000);
   }
+});
+
+// Clean up all active timers when the script is stopped or restarted
+onStop((callback) => {
+  if (timeoutGedenkpause) clearTimeout(timeoutGedenkpause);
+  if (timeoutAusschalten) clearTimeout(timeoutAusschalten);
+  if (timeoutVorwarnung) clearTimeout(timeoutVorwarnung);
+  if (timeoutVorwarnungReset) clearTimeout(timeoutVorwarnungReset);
+  callback();
 });
