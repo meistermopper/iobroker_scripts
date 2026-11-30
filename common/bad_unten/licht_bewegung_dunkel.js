@@ -43,6 +43,10 @@ const SONOFF_PWR = "alias.0.bad_unten.licht.spots.POWER"; // An/Aus-Status der D
 
 // Lockout duration (ms) after door-triggered switch-off to prevent immediate BWM re-trigger
 const TUER_SPERRZEIT_MS = 5000;
+// Debounce window (ms) against reed-switch bounce right after door-triggered switch-off
+const TUER_ENTPRELL_MS = 1000;
+// Window (ms) covering Aqara PIR blind time (120s) + buffer where lux may still be stale
+const AQARA_BLINDZEIT_MS = 150000;
 
 // Globale Variablen zur Verwaltung der Timer
 let timeoutAusschalten = null; // Speichert den Timer für die endgültige Abschaltung
@@ -50,6 +54,7 @@ let timeoutVorwarnung = null; // Speichert den Timer für die Dimm-Vorwarnung
 let timeoutVorwarnungReset = null; // Stores the 5s restore timer after pre-warning dimming
 let timeoutGedenkpause = null; // Speichert einen kurzen Timer, um Sensor-"Flackern" zu entprellen
 let sperreBis = 0; // Timestamp until which BWM turn-on is locked after door-triggered off
+let letztesTuerAus = 0; // Timestamp of last door-triggered switch-off
 
 // --- 2. FUNKTIONEN ---
 
@@ -171,8 +176,24 @@ on({ id: ID_TUER, change: "gt" }, () => {
 
   if (lichtWarAn) {
     // Activate timestamp-based lockout before switching off to block residual BWM triggers
-    sperreBis = Date.now() + TUER_SPERRZEIT_MS;
+    const jetzt = Date.now();
+    sperreBis = jetzt + TUER_SPERRZEIT_MS;
+    letztesTuerAus = jetzt;
     lichtAus();
+  } else {
+    // Door opened while light is off -> entering the bathroom
+    const seitTuerAus = Date.now() - letztesTuerAus;
+    if (seitTuerAus < TUER_ENTPRELL_MS) return;
+
+    const bwmAktiv = Boolean(getState(ID_BWM_ENABLE)?.val);
+    const istDunkel = getState(ID_LUX)?.val <= 15;
+    const inAqaraBlindzeit = letztesTuerAus > 0 && seitTuerAus <= AQARA_BLINDZEIT_MS;
+
+    // Turn light on immediately if dark, or bypass stale lux during Aqara PIR blind time
+    if (bwmAktiv && (istDunkel || inAqaraBlindzeit)) {
+      sperreBis = 0;
+      lichtAn();
+    }
   }
 });
 
