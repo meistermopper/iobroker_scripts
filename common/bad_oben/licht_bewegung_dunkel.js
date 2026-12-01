@@ -1,12 +1,27 @@
 /* eslint-env es2022 */
 /**
- * =============================================================================
- * LICHTSTEUERUNG BAD OBEN v1.9.2
- * =============================================================================
- * ÄNDERUNG: Sicherheits-Ausschaltung auf 60 Minuten erhöht.
- * ÄNDERUNG: Vorwarn-Flackern auf 55 Minuten verschoben.
- * INFO: Alle Logs sind auskommentiert für einen sauberen ioBroker-Alltag.
- * =============================================================================
+ * Name:   Lighting Control Upstairs Bathroom (Motion & Door)
+ * Purpose:
+ * Controls the upstairs bathroom light based on motion, door contact, illuminance,
+ * and astro twilight, including pre-warning flicker (55 min) and safety auto-off (60 min).
+ *
+ * Behavior:
+ * 1. MOTION SENSOR (BWM):
+ *    - Turns on the light only on a fresh motion edge (false -> true) when dark
+ *      (lux <= 15), enabled, and outside the 5s door lockout.
+ *    - While the light is already on, any motion update resets the pre-warning (55 min)
+ *      and auto-off (60 min) timers.
+ *
+ * 2. DOOR CONTACT:
+ *    - Opening the door while the light is ON switches the light off immediately and
+ *      activates a 5s BWM lockout to block residual motion triggers.
+ *    - Opening the door while the light is OFF (after 1s reed-switch debounce) turns
+ *      the light on immediately when enabled and either dark (lux <= 15), outside
+ *      daylight (night +/- 30 min twilight), or within the 150s Aqara PIR blind-time window.
+ *
+ * 3. PRE-WARNING & AUTO-OFF:
+ *    - After 55 min without motion: brief 500ms off/on flicker warning.
+ *    - After 60 min without motion: switches the light off completely.
  */
 
 // --- 1. KONFIGURATION ---
@@ -30,6 +45,22 @@ let sperreBis = 0;
 let letztesTuerAus = 0;
 
 // --- 2. FUNKTIONEN ---
+
+/**
+ * Checks whether it is dark outside (night or within 30 minutes of sunrise/sunset).
+ * Used as a fallback for the door trigger when Aqara's illuminance value is stale.
+ * @returns {boolean} True during night/twilight, otherwise false.
+ */
+function istDraussenDunkel() {
+  if (!isAstroDay()) return true;
+  const jetzt = Date.now();
+  const sunrise = getAstroDate("sunrise");
+  const sunset = getAstroDate("sunset");
+  const bufferMs = 30 * 60 * 1000;
+  if (sunrise && jetzt < sunrise.getTime() + bufferMs) return true;
+  if (sunset && jetzt > sunset.getTime() - bufferMs) return true;
+  return false;
+}
 
 function lichtAn() {
   if (Date.now() < sperreBis) return;
@@ -129,8 +160,8 @@ on({ id: ID_TUER, change: "ne" }, (obj) => {
     const istDunkel = getState(ID_LUX)?.val <= 15;
     const inAqaraBlindzeit = letztesTuerAus > 0 && seitTuerAus <= AQARA_BLINDZEIT_MS;
 
-    // Turn light on immediately if dark, or bypass stale lux during Aqara PIR blind time
-    if (bwmAktiv && (istDunkel || inAqaraBlindzeit)) {
+    // Turn light on immediately if dark, during night/twilight, or within Aqara PIR blind time
+    if (bwmAktiv && (istDunkel || inAqaraBlindzeit || istDraussenDunkel())) {
       sperreBis = 0;
       lichtAn();
     }

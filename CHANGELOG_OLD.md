@@ -4,6 +4,9 @@ This archive contains older changelog entries for the ioBroker Script Collection
 
 ---
 
+### [3.3.65] - 2026-11-21
+- feat(dishwasher): track and report water consumption in completion notification (geschirr.js)
+
 ### [3.3.63] - 2026-11-21
 - feat(haushalt): harmonize dishwasher state naming with waschen/trocknen schema (geschirr.js)
 

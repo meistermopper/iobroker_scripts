@@ -1,29 +1,27 @@
 /* eslint-env es2022 */
 /**
- * =============================================================================
- * LICHTSTEUERUNG BAD UNTEN (BEWEGUNG & TAGESZEIT) v1.1 - Kommentiert
- * =============================================================================
- * ZWECK:
- * Dieses Skript steuert das Licht im unteren Badezimmer basierend auf Bewegung,
- * Helligkeit, Tageszeit und Wochentag. Es bietet verschiedene Lichtszenen
- * (z.B. helles Morgenlicht, Standardlicht) und eine automatische Abschaltung
- * mit Vorwarnung.
+ * Name:   Lighting Control Downstairs Bathroom (Motion, Door & Time of Day)
+ * Purpose:
+ * Controls mirror light (Hue) and ceiling spots (Sonoff) in the downstairs bathroom
+ * based on motion, door contact, illuminance, astro twilight, time of day, and weekday.
  *
- * FUNKTIONSWEISE:
- * 1. BEI BEWEGUNG:
- *    - Wenn es dunkel genug ist und die Automatik aktiv ist, wird `lichtAn()` aufgerufen.
- *    - `lichtAn()` setzt je nach Uhrzeit und Wochentag eine passende Lichtszene.
- *    - Jeder Bewegungsimpuls startet die Timer für Vorwarnung (25 Min) und
- *      Abschaltung (30 Min) neu.
+ * Behavior:
+ * 1. MOTION SENSOR (BWM):
+ *    - Turns on the time-/weekday-dependent light scene only on a fresh motion edge
+ *      (false -> true) when dark (lux <= 15), enabled, and outside the 5s door lockout.
+ *    - While the light is already on, any motion update resets the pre-warning (25 min)
+ *      and auto-off (30 min) timers.
  *
- * 2. VORWARNUNG:
- *    - Nach 25 Minuten ohne neue Bewegung wird das Licht kurz gedimmt, um auf
- *      die bevorstehende Abschaltung hinzuweisen.
+ * 2. DOOR CONTACT:
+ *    - Opening the door while the light is ON switches all lights off immediately and
+ *      activates a 5s BWM lockout to block residual motion triggers.
+ *    - Opening the door while the light is OFF (after 1s reed-switch debounce) turns
+ *      the light on immediately when enabled and either dark (lux <= 15), outside
+ *      daylight (night +/- 30 min twilight), or within the 150s Aqara PIR blind-time window.
  *
- * 3. ABSCHALTUNG:
- *    - Nach 30 Minuten ohne neue Bewegung schaltet das Licht komplett aus.
- *    - Wird die Tür geöffnet, schaltet das Licht SOFORT aus (Priorität).
- * =============================================================================
+ * 3. PRE-WARNING & AUTO-OFF:
+ *    - After 25 min without motion: dims mirror light briefly to 10% for 5s.
+ *    - After 30 min without motion: switches all lights off completely.
  */
 
 // --- 1. KONFIGURATION: DATENPUNKTE & VARIABLEN ---
@@ -65,6 +63,22 @@ let letztesTuerAus = 0; // Timestamp of last door-triggered switch-off
 function istArbeitstag() {
   const d = new Date().getDay(); // Gibt den Wochentag als Zahl (0=So, 1=Mo, ..., 6=Sa)
   return d >= 1 && d <= 5;
+}
+
+/**
+ * Checks whether it is dark outside (night or within 30 minutes of sunrise/sunset).
+ * Used as a fallback for the door trigger when Aqara's illuminance value is stale.
+ * @returns {boolean} True during night/twilight, otherwise false.
+ */
+function istDraussenDunkel() {
+  if (!isAstroDay()) return true;
+  const jetzt = Date.now();
+  const sunrise = getAstroDate("sunrise");
+  const sunset = getAstroDate("sunset");
+  const bufferMs = 30 * 60 * 1000;
+  if (sunrise && jetzt < sunrise.getTime() + bufferMs) return true;
+  if (sunset && jetzt > sunset.getTime() - bufferMs) return true;
+  return false;
 }
 
 async function lichtAn() {
@@ -189,8 +203,8 @@ on({ id: ID_TUER, change: "gt" }, () => {
     const istDunkel = getState(ID_LUX)?.val <= 15;
     const inAqaraBlindzeit = letztesTuerAus > 0 && seitTuerAus <= AQARA_BLINDZEIT_MS;
 
-    // Turn light on immediately if dark, or bypass stale lux during Aqara PIR blind time
-    if (bwmAktiv && (istDunkel || inAqaraBlindzeit)) {
+    // Turn light on immediately if dark, during night/twilight, or within Aqara PIR blind time
+    if (bwmAktiv && (istDunkel || inAqaraBlindzeit || istDraussenDunkel())) {
       sperreBis = 0;
       lichtAn();
     }
