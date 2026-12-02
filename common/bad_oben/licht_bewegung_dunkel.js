@@ -12,16 +12,18 @@
  *    - While the light is already on, any motion update resets the pre-warning (55 min)
  *      and auto-off (60 min) timers.
  *
- * 2. DOOR CONTACT:
+ * 2. DOOR CONTACT (WASP-IN-A-BOX):
  *    - Opening the door while the light is ON switches the light off immediately and
  *      activates a 5s BWM lockout to block residual motion triggers.
  *    - Opening the door while the light is OFF (after 1s reed-switch debounce) turns
  *      the light on immediately when enabled and either dark (lux <= 15), outside
  *      daylight (night +/- 30 min twilight), or within the 150s Aqara PIR blind-time window.
+ *    - Closing the door while the light is ON upgrades the active auto-off timer from
+ *      the short open-door timeout (5 min) to the long closed-door timeout (60 min).
  *
  * 3. PRE-WARNING & AUTO-OFF:
- *    - After 55 min without motion: brief 500ms off/on flicker warning.
- *    - After 60 min without motion: switches the light off completely.
+ *    - Door CLOSED: brief 500ms off/on flicker after 55 min, off after 60 min.
+ *    - Door OPEN: brief 500ms off/on flicker after 4 min, off after 5 min (handles forgotten open doors).
  */
 
 // --- 1. KONFIGURATION ---
@@ -36,6 +38,11 @@ const TUER_SPERRZEIT_MS = 5000;
 const TUER_ENTPRELL_MS = 1000;
 // Window (ms) covering Aqara PIR blind time (120s) + buffer where lux may still be stale
 const AQARA_BLINDZEIT_MS = 150000;
+// Wasp-in-a-Box timeouts: short while door is open, long while door is closed
+const TIMER_TUER_AUF_VORWARNUNG_MS = 4 * 60 * 1000; // 4 minutes
+const TIMER_TUER_AUF_AUS_MS = 5 * 60 * 1000; // 5 minutes
+const TIMER_TUER_ZU_VORWARNUNG_MS = 55 * 60 * 1000; // 55 minutes
+const TIMER_TUER_ZU_AUS_MS = 60 * 60 * 1000; // 60 minutes
 
 let timeoutAusschalten = null;
 let timeoutVorwarnung = null;
@@ -62,20 +69,20 @@ function istDraussenDunkel() {
   return false;
 }
 
-function lichtAn() {
-  if (Date.now() < sperreBis) return;
+/**
+ * Starts or resets pre-warning and auto-off timers based on current door state.
+ * Uses short timeouts (4/5 min) while the door is open and long timeouts (55/60 min) when closed.
+ */
+function starteAusschaltTimer() {
+  const tuerOffen = Boolean(getState(ID_TUER)?.val);
+  const vorwarnungMs = tuerOffen ? TIMER_TUER_AUF_VORWARNUNG_MS : TIMER_TUER_ZU_VORWARNUNG_MS;
+  const ausMs = tuerOffen ? TIMER_TUER_AUF_AUS_MS : TIMER_TUER_ZU_AUS_MS;
 
-  if (getState(ID_LICHT)?.val === false) {
-    setState(ID_LICHT, true);
-    // console.log("[Bad Oben] Licht AN (BWM-Trigger)");
-  }
-
-  // Bestehende Timer bei jeder neuen Bewegung zurücksetzen
   if (timeoutAusschalten) clearTimeout(timeoutAusschalten);
   if (timeoutVorwarnung) clearTimeout(timeoutVorwarnung);
   if (timeoutVorwarnungReset) clearTimeout(timeoutVorwarnungReset);
 
-  // VORWARNUNG: Nach 55 Minuten (3.300.000 ms) kurzes Flackern
+  // Pre-warning: brief 500ms flicker
   timeoutVorwarnung = setTimeout(() => {
     if (getState(ID_LICHT)?.val) {
       setState(ID_LICHT, false);
@@ -84,12 +91,23 @@ function lichtAn() {
         if (timeoutAusschalten) setState(ID_LICHT, true);
       }, 500);
     }
-  }, 3300000);
+  }, vorwarnungMs);
 
-  // DEFINITIVES AUS: Nach 60 Minuten (3.600.000 ms)
+  // Definitive switch-off
   timeoutAusschalten = setTimeout(() => {
     lichtAus();
-  }, 3600000);
+  }, ausMs);
+}
+
+function lichtAn() {
+  if (Date.now() < sperreBis) return;
+
+  if (getState(ID_LICHT)?.val === false) {
+    setState(ID_LICHT, true);
+    // console.log("[Bad Oben] Licht AN (BWM-Trigger)");
+  }
+
+  starteAusschaltTimer();
 }
 
 function lichtAus() {
@@ -140,9 +158,15 @@ on({ id: ID_BWM, change: "any" }, (obj) => {
 });
 
 on({ id: ID_TUER, change: "ne" }, (obj) => {
-  if (!obj.state?.val) return; // Nur reagieren, wenn Tür offen (true)
-
   const lichtWarAn = Boolean(getState(ID_LICHT)?.val);
+
+  // Door closed while light is on -> upgrade short open-door timer to long closed-door timer
+  if (!obj.state?.val) {
+    if (lichtWarAn || timeoutAusschalten) {
+      starteAusschaltTimer();
+    }
+    return;
+  }
 
   if (lichtWarAn) {
     // Activate timestamp-based lockout before switching off to block residual BWM triggers

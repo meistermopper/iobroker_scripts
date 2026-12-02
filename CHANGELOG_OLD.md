@@ -4,6 +4,9 @@ This archive contains older changelog entries for the ioBroker Script Collection
 
 ---
 
+### [3.3.66] - 2026-11-29
+- feat(dishwasher): add powerdisk replacement warning from dosContainersJson (geschirr.js)
+
 ### [3.3.65] - 2026-11-21
 - feat(dishwasher): track and report water consumption in completion notification (geschirr.js)
 

@@ -12,16 +12,18 @@
  *    - While the light is already on, any motion update resets the pre-warning (25 min)
  *      and auto-off (30 min) timers.
  *
- * 2. DOOR CONTACT:
+ * 2. DOOR CONTACT (WASP-IN-A-BOX):
  *    - Opening the door while the light is ON switches all lights off immediately and
  *      activates a 5s BWM lockout to block residual motion triggers.
  *    - Opening the door while the light is OFF (after 1s reed-switch debounce) turns
  *      the light on immediately when enabled and either dark (lux <= 15), outside
  *      daylight (night +/- 30 min twilight), or within the 150s Aqara PIR blind-time window.
+ *    - Closing the door while the light is ON upgrades the active auto-off timer from
+ *      the short open-door timeout (5 min) to the long closed-door timeout (30 min).
  *
  * 3. PRE-WARNING & AUTO-OFF:
- *    - After 25 min without motion: dims mirror light briefly to 10% for 5s.
- *    - After 30 min without motion: switches all lights off completely.
+ *    - Door CLOSED: pre-warning after 25 min (dims mirror light to 10% for 5s), off after 30 min.
+ *    - Door OPEN: pre-warning after 4 min, off after 5 min (handles forgotten open doors).
  */
 
 // --- 1. KONFIGURATION: DATENPUNKTE & VARIABLEN ---
@@ -45,6 +47,11 @@ const TUER_SPERRZEIT_MS = 5000;
 const TUER_ENTPRELL_MS = 1000;
 // Window (ms) covering Aqara PIR blind time (120s) + buffer where lux may still be stale
 const AQARA_BLINDZEIT_MS = 150000;
+// Wasp-in-a-Box timeouts: short while door is open, long while door is closed
+const TIMER_TUER_AUF_VORWARNUNG_MS = 4 * 60 * 1000; // 4 minutes
+const TIMER_TUER_AUF_AUS_MS = 5 * 60 * 1000; // 5 minutes
+const TIMER_TUER_ZU_VORWARNUNG_MS = 25 * 60 * 1000; // 25 minutes
+const TIMER_TUER_ZU_AUS_MS = 30 * 60 * 1000; // 30 minutes
 
 // Globale Variablen zur Verwaltung der Timer
 let timeoutAusschalten = null; // Speichert den Timer für die endgültige Abschaltung
@@ -81,6 +88,39 @@ function istDraussenDunkel() {
   return false;
 }
 
+/**
+ * Starts or resets pre-warning and auto-off timers based on current door state.
+ * Uses short timeouts (4/5 min) while the door is open and long timeouts (25/30 min) when closed.
+ */
+function starteAusschaltTimer() {
+  const tuerOffen = Boolean(getState(ID_TUER)?.val);
+  const vorwarnungMs = tuerOffen ? TIMER_TUER_AUF_VORWARNUNG_MS : TIMER_TUER_ZU_VORWARNUNG_MS;
+  const ausMs = tuerOffen ? TIMER_TUER_AUF_AUS_MS : TIMER_TUER_ZU_AUS_MS;
+
+  if (timeoutAusschalten) clearTimeout(timeoutAusschalten);
+  if (timeoutVorwarnung) clearTimeout(timeoutVorwarnung);
+  if (timeoutVorwarnungReset) clearTimeout(timeoutVorwarnungReset);
+
+  // Pre-warning: dim mirror light briefly to 10% for 5s
+  timeoutVorwarnung = setTimeout(() => {
+    if (getState(HUE_ON)?.val) {
+      const alterBri = getState(HUE_BRI)?.val;
+      setState(HUE_BRI, 10);
+      //console.log("[Bad Unten] Vorwarnung: Dimme auf 10%");
+
+      timeoutVorwarnungReset = setTimeout(() => {
+        timeoutVorwarnungReset = null;
+        if (timeoutAusschalten) setState(HUE_BRI, alterBri);
+      }, 5000);
+    }
+  }, vorwarnungMs);
+
+  // Definitive switch-off
+  timeoutAusschalten = setTimeout(() => {
+    lichtAus();
+  }, ausMs);
+}
+
 async function lichtAn() {
   if (Date.now() < sperreBis) return;
 
@@ -111,31 +151,7 @@ async function lichtAn() {
   }
   if (sonoffAn) setState(SONOFF_PWR, true);
 
-  // Bestehende Timer löschen
-  if (timeoutAusschalten) clearTimeout(timeoutAusschalten);
-  if (timeoutVorwarnung) clearTimeout(timeoutVorwarnung);
-  if (timeoutVorwarnungReset) clearTimeout(timeoutVorwarnungReset);
-
-  // VORWARNUNG: Nach 25 Minuten kurz auf 10% dimmen
-  timeoutVorwarnung = setTimeout(() => {
-    if (getState(HUE_ON)?.val) {
-      // Nur wenn das Licht noch an ist
-      const alterBri = getState(HUE_BRI)?.val;
-      setState(HUE_BRI, 10); // Kurz dunkel machen
-      //console.log("[Bad Unten] Vorwarnung: Dimme auf 10%");
-
-      // Nach 5 Sekunden wieder auf den vorherigen Wert zurück (falls keine neue Bewegung kam)
-      timeoutVorwarnungReset = setTimeout(() => {
-        timeoutVorwarnungReset = null;
-        if (timeoutAusschalten) setState(HUE_BRI, alterBri);
-      }, 5000);
-    }
-  }, 1500000); // 25 Minuten
-
-  // AUSSCHALTEN: Nach 30 Minuten
-  timeoutAusschalten = setTimeout(() => {
-    lichtAus();
-  }, 1800000);
+  starteAusschaltTimer();
 }
 
 function lichtAus() {
@@ -185,8 +201,16 @@ on({ id: ID_BWM, change: "any" }, (obj) => {
   }, 50); // Der 50ms Hardware-Delay
 });
 
-on({ id: ID_TUER, change: "gt" }, () => {
+on({ id: ID_TUER, change: "ne" }, (obj) => {
   const lichtWarAn = Boolean(getState(HUE_ON)?.val || getState(SONOFF_PWR)?.val);
+
+  // Door closed while light is on -> upgrade short open-door timer to long closed-door timer
+  if (!obj.state?.val) {
+    if (lichtWarAn || timeoutAusschalten) {
+      starteAusschaltTimer();
+    }
+    return;
+  }
 
   if (lichtWarAn) {
     // Activate timestamp-based lockout before switching off to block residual BWM triggers
