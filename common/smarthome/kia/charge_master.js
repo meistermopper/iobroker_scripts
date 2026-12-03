@@ -18,7 +18,8 @@ const IDS = {
   wbTrans: "ocpp.0.EVB-P21312507.1.transactionActive", // [2] Steuert den Stromfluss (Transaktion aktiv)
   wbAvail: "ocpp.0.EVB-P21312507.1.availability", // [3] Reset / Verfügbarkeit
   wbConn: "ocpp.0.EVB-P21312507.connected", // Verbindung zum ioBroker
-  wbLimit: "ocpp.0.EVB-P21312507.configuration.evb_MaximumStationCurrent", //Stromstärke (A)*10
+  wbLimit: "ocpp.0.EVB-P21312507.1.chargeLimit", // Dynamisches OCPP-Ladelimit via SetChargingProfile (Ampere: 6 / 16)
+  wbMaxStationCurrent: "ocpp.0.EVB-P21312507.configuration.evb_MaximumStationCurrent", // Hardware-Deckel (deci-Ampere, einmalig 160 + softReset)
   wbReset: "ocpp.0.EVB-P21312507.0.softReset", //reboot
 
   unifiReconnect: "unifi-network.0.clients.users.60:09:c3:2f:46:49.reconnect", // [22] Neu verbinden über UniFi
@@ -68,6 +69,8 @@ const IDS = {
 // --- PARAMETER ---
 const PV_START_LIMIT = 4600; // Startgrenze (Sonne muss > 4.6kW + Puffer liefern)
 const PV_STOP_LIMIT = 4000; // Stoppgrenze (Ladevorgang pausieren, wenn Überschuss sinkt)
+const CHARGE_LIMIT_NORMAL_A = 6; // Standard OCPP chargeLimit (6A / ~4.1 kW)
+const CHARGE_LIMIT_FAST_A = 16; // Fast-charge OCPP chargeLimit (16A / ~11 kW)
 const CAR_CAPACITY_KWH = 81.4;
 const RANGE_SUMMER = 550;
 const RANGE_WINTER = 450;
@@ -180,7 +183,8 @@ async function initLadeSystem() {
         previousAutoState = getState(IDS.u_prevAuto)?.val === true;
       }
       sessionWasFast =
-        getState(IDS.u_fastCharge)?.val === true || Number(getState(IDS.wbLimit)?.val) >= 160;
+        getState(IDS.u_fastCharge)?.val === true ||
+        Number(getState(IDS.wbLimit)?.val) >= CHARGE_LIMIT_FAST_A;
       if (getState(IDS.wbStat)?.val === "Charging") {
         setState(IDS.u_power, getCurrentChargePowerW(), true);
       }
@@ -202,23 +206,43 @@ initLadeSystem();
 // --- 2.1 HELPER: ASYNCHRONE PAUSE, LADELEISTUNG & MESSWERTE ---
 
 /**
- * Sets the wallbox hardware station limit (60 or 160) on the fly and verifies
- * that the OCPP adapter confirms the change (ack === true with targetLimit).
- * @param {number} targetLimit 60 (6A) or 160 (16A)
+ * Sets the wallbox dynamic OCPP chargeLimit (6A or 16A via SetChargingProfile) on the fly
+ * and verifies that the OCPP adapter confirms the change (ack === true with targetAmps).
+ * @param {number} targetAmps 6 (6A) or 16 (16A)
  * @returns {Promise<boolean>} True if confirmed by OCPP, false on timeout/rejection
  */
-async function setWallboxStationLimit(targetLimit) {
+async function setWallboxStationLimit(targetAmps) {
+  if (!existsState(IDS.wbLimit)) {
+    console.error(
+      `[EV3 Master] OCPP state ${IDS.wbLimit} does not exist! Cannot set charge limit.`,
+    );
+    ev3Notify(`❌ OCPP-Datenpunkt ${IDS.wbLimit} nicht gefunden!`, 4);
+    return false;
+  }
+
+  // Warn if hardware station ceiling is still below 160 (16A) when requesting fast charging
+  if (targetAmps >= CHARGE_LIMIT_FAST_A && existsState(IDS.wbMaxStationCurrent)) {
+    const maxStation = Number(getState(IDS.wbMaxStationCurrent)?.val) || 0;
+    if (maxStation < 160) {
+      console.warn(
+        `[EV3 Master] Hardware ceiling ${IDS.wbMaxStationCurrent} is ${maxStation} (< 160). Set to 160 and trigger softReset once so 16A is permitted!`,
+      );
+    }
+  }
+
   const currentState = getState(IDS.wbLimit);
   const currentVal = Number(currentState?.val) || 0;
-  const isAlreadyConfirmed = currentVal === targetLimit && currentState?.ack === true;
+  const isAlreadyConfirmed = currentVal === targetAmps && currentState?.ack === true;
 
   if (isAlreadyConfirmed) {
-    console.log(`[EV3 Master] Wallbox limit already confirmed at ${targetLimit}, no change needed.`);
+    console.log(
+      `[EV3 Master] Wallbox chargeLimit already confirmed at ${targetAmps}A, no change needed.`,
+    );
     return true;
   }
 
   console.log(
-    `[EV3 Master] Changing wallbox limit from ${currentVal} to ${targetLimit} (deci-Ampere) on the fly...`,
+    `[EV3 Master] Changing wallbox chargeLimit from ${currentVal}A to ${targetAmps}A on the fly...`,
   );
   isChangingLimit = true;
   if (stopTimer) {
@@ -227,9 +251,9 @@ async function setWallboxStationLimit(targetLimit) {
   }
 
   try {
-    setState(IDS.wbLimit, targetLimit);
+    setState(IDS.wbLimit, targetAmps);
 
-    // Wait up to 10s for ocpp.0 to acknowledge (ack: true) the target limit
+    // Wait up to 10s for ocpp.0 to acknowledge (ack: true) the target chargeLimit
     const timeoutMs = 10000;
     const pollIntervalMs = 500;
     const startTime = Date.now();
@@ -238,7 +262,7 @@ async function setWallboxStationLimit(targetLimit) {
     while (Date.now() - startTime < timeoutMs) {
       await wait(pollIntervalMs);
       const checkState = getState(IDS.wbLimit);
-      if (checkState?.ack === true && Number(checkState.val) === targetLimit) {
+      if (checkState?.ack === true && Number(checkState.val) === targetAmps) {
         confirmed = true;
         break;
       }
@@ -246,7 +270,7 @@ async function setWallboxStationLimit(targetLimit) {
 
     if (confirmed) {
       console.log(
-        `[EV3 Master] Wallbox limit confirmed by OCPP (ack: true): ${targetLimit} (${targetLimit / 10}A).`,
+        `[EV3 Master] Wallbox chargeLimit confirmed by OCPP (ack: true): ${targetAmps}A.`,
       );
       return true;
     }
@@ -255,10 +279,10 @@ async function setWallboxStationLimit(targetLimit) {
     const finalVal = finalState?.val;
     const finalAck = !!finalState?.ack;
     console.warn(
-      `[EV3 Master] Wallbox limit change to ${targetLimit} (${targetLimit / 10}A) NOT confirmed within ${timeoutMs / 1000}s (val=${finalVal}, ack=${finalAck}). Check ocpp.0 log!`,
+      `[EV3 Master] Wallbox chargeLimit change to ${targetAmps}A NOT confirmed within ${timeoutMs / 1000}s (val=${finalVal}, ack=${finalAck}). Check ocpp.0 log!`,
     );
     ev3Notify(
-      `⚠️ Wallbox-Limit (${targetLimit / 10}A) nicht bestätigt! Aktuell: ${finalVal} (ack=${finalAck}) – bitte ocpp.0-Log prüfen.`,
+      `⚠️ Wallbox-Ladelimit (${targetAmps}A) nicht bestätigt! Aktuell: ${finalVal} (ack=${finalAck}) – bitte ocpp.0-Log prüfen.`,
       4,
     );
     return false;
@@ -299,8 +323,8 @@ async function restoreFastChargingState() {
     setState(IDS.u_prevAuto, false, true);
     updateChargeModeStatus();
 
-    // Reset wallbox hardware limit to standard 60 (6A) on the fly
-    await setWallboxStationLimit(60);
+    // Reset wallbox chargeLimit to standard 6A on the fly
+    await setWallboxStationLimit(CHARGE_LIMIT_NORMAL_A);
   } finally {
     isRestoringFastCharge = false;
   }
@@ -322,7 +346,9 @@ function updateChargeModeStatus() {
   if (isPausedBySauna) {
     status = 4;
   } else if (isCharging) {
-    const isFast = !!getState(IDS.u_fastCharge)?.val || Number(getState(IDS.wbLimit)?.val) >= 160;
+    const isFast =
+      !!getState(IDS.u_fastCharge)?.val ||
+      Number(getState(IDS.wbLimit)?.val) >= CHARGE_LIMIT_FAST_A;
     const isAuto = !!getState(IDS.u_auto)?.val;
     if (isFast) {
       status = 2;
@@ -336,13 +362,13 @@ function updateChargeModeStatus() {
 }
 
 /**
- * Calculates current charging power dynamically based on configured wallbox station limit.
- * Fallback to 60 (6A / ~4140W) if unset.
+ * Calculates current charging power dynamically based on configured wallbox chargeLimit (Ampere).
+ * Fallback to 6A (~4140W) if unset.
  * @returns {number} Charging power in Watts.
  */
 function getCurrentChargePowerW() {
-  const lim = Number(getState(IDS.wbLimit)?.val) || 60;
-  return Math.round((lim / 10) * 230 * 3);
+  const amps = Number(getState(IDS.wbLimit)?.val) || CHARGE_LIMIT_NORMAL_A;
+  return Math.round(amps * 230 * 3);
 }
 
 /**
@@ -483,7 +509,7 @@ async function triggerStartSequence(reason = "PV-Surplus") {
     // --- ERGEBNIS-AUSWERTUNG ---
     if (started) {
       console.log(`[EV3 Master] Wallbox start verified successfully (${reason}).`);
-      const currentAmps = (Number(getState(IDS.wbLimit)?.val) || 60) / 10;
+      const currentAmps = Number(getState(IDS.wbLimit)?.val) || CHARGE_LIMIT_NORMAL_A;
       const ampSuffix = reason.includes(`${currentAmps}A`) ? "" : ` mit ${currentAmps}A`;
       ev3Notify(`🔋 EV3-Ladung gestartet via ${reason}${ampSuffix}`);
     } else {
@@ -567,7 +593,7 @@ async function forceStopCharging() {
       const wasFast =
         sessionWasFast ||
         getState(IDS.u_fastCharge)?.val === true ||
-        Number(getState(IDS.wbLimit)?.val) >= 160;
+        Number(getState(IDS.wbLimit)?.val) >= CHARGE_LIMIT_FAST_A;
       const sessionPowerW = wasFast ? Math.round(16 * 230 * 3) : getCurrentChargePowerW();
       const stats = updateChargeStatistics(Date.now() - startZeitLaden, sessionPowerW);
       setState(IDS.u_timeDay, stats.totalMinToday, true);
@@ -881,7 +907,8 @@ on({ id: IDS.wbStat, change: "ne" }, (obj) => {
     if (!startZeitLaden) {
       startZeitLaden = Date.now();
       sessionWasFast =
-        getState(IDS.u_fastCharge)?.val === true || Number(getState(IDS.wbLimit)?.val) >= 160;
+        getState(IDS.u_fastCharge)?.val === true ||
+        Number(getState(IDS.wbLimit)?.val) >= CHARGE_LIMIT_FAST_A;
       setState(IDS.u_startTs, startZeitLaden, true);
 
       // 75 Sek. nach Ladestart Fahrzeug aufwecken, um verbleibende Ladedauer & SoC präzise abzurufen
@@ -960,7 +987,7 @@ on({ id: IDS.wbStat, change: "ne" }, (obj) => {
       const wasFast =
         sessionWasFast ||
         getState(IDS.u_fastCharge)?.val === true ||
-        Number(getState(IDS.wbLimit)?.val) >= 160;
+        Number(getState(IDS.wbLimit)?.val) >= CHARGE_LIMIT_FAST_A;
       const sessionPowerW = wasFast ? Math.round(16 * 230 * 3) : getCurrentChargePowerW();
 
       // 3. Ladestatistik berechnen (Dauer in Min, geladene kWh und hinzugewonnene Kilometer je nach Jahreszeit)
@@ -1212,8 +1239,8 @@ on({ id: IDS.u_fastCharge, change: "ne" }, async (obj) => {
     }
 
     sessionWasFast = true;
-    // 3. Wallbox-Limit auf 160 (16A) on the fly setzen
-    await setWallboxStationLimit(160);
+    // 3. Wallbox-Ladelimit auf 16A on the fly setzen
+    await setWallboxStationLimit(CHARGE_LIMIT_FAST_A);
 
     // 4. Hausbatterie vor Entleerung schützen (Min-SoC einfrieren)
     if (originalMinSoc === null) {
