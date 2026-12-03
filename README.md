@@ -8,7 +8,7 @@
 ![Language - JavaScript](https://img.shields.io/badge/Language-JavaScript-F7DF1E?logo=javascript&logoColor=black&style=flat-square)
 ![Linter - Biome](https://img.shields.io/badge/Linter-Biome-60A5FA?logo=biome&logoColor=white&style=flat-square)
 ![Editor](https://img.shields.io/badge/Editor-Antigravity%20IDE-blueviolet?style=flat-square)
-![Version](https://img.shields.io/badge/Version-3.3.75-success?style=flat-square)
+![Version](https://img.shields.io/badge/Version-3.3.76-success?style=flat-square)
 
 This repository contains my personal collection of automation scripts for ioBroker. These scripts control various aspects of my smart home, from energy optimization to room-specific controls.
 
@@ -102,6 +102,9 @@ Script management is separated between development (Antigravity IDE) and runtime
 
 ## 📝 Changelog
 
+### [3.3.76] - 2026-12-03
+- feat(charge-master): auto-unlock 16A hardware ceiling once and enforce 6A default on start (charge_master.js)
+
 ### [3.3.75] - 2026-12-03
 - feat(charge-master): switch dynamic current control to OCPP 1.chargeLimit (charge_master.js)
 
@@ -113,8 +116,5 @@ Script management is separated between development (Antigravity IDE) and runtime
 
 ### [3.3.72] - 2026-12-03
 - chore(unifi): update LTE failover gateway IP in failover_dyndns_master (failover_dyndns_master.js)
-
-### [3.3.71] - 2026-12-02
-- feat(bad): add wasp-in-a-box short timeout for open bathroom doors (licht_bewegung_dunkel.js, licht_bewegung_dunkel.js)
 
 Older entries can be found in the [Changelog Archive](CHANGELOG_OLD.md).

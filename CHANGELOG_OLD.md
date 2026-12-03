@@ -4,6 +4,9 @@ This archive contains older changelog entries for the ioBroker Script Collection
 
 ---
 
+### [3.3.71] - 2026-12-02
+- feat(bad): add wasp-in-a-box short timeout for open bathroom doors (licht_bewegung_dunkel.js, licht_bewegung_dunkel.js)
+
 ### [3.3.70] - 2026-12-01
 - fix(bad): add astro twilight fallback for door-triggered light on (licht_bewegung_dunkel.js, licht_bewegung_dunkel.js)
 

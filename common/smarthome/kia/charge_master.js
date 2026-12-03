@@ -87,6 +87,8 @@ const START_HANDSHAKE_DELAY_MS = 4000; // 4 Sek. Puffer für OCPP-Handshake nach
 const FORCE_STOP_RETRY_DELAY_MS = 5000;
 // [NEU] Verzögerung während des Verfügbarkeitswechsels, um der Wallbox Zeit zur Verarbeitung zu geben.
 const FORCE_STOP_AVAILABILITY_TOGGLE_DELAY_MS = 2000;
+// Base wait time for one-time EVBox Elvi softReset when unlocking evb_MaximumStationCurrent to 160
+const SOFT_RESET_WAIT_MS = 100000;
 
 let startZeitLaden = null; // Merker für Statistik
 let sessionWasFast = false; // Merker für 16A-Schnellladung während der laufenden Session
@@ -206,6 +208,89 @@ initLadeSystem();
 // --- 2.1 HELPER: ASYNCHRONE PAUSE, LADELEISTUNG & MESSWERTE ---
 
 /**
+ * Waits for the wallbox OCPP connection to become true and operational, up to a timeout.
+ * @param {number} timeoutMs Maximum wait time in milliseconds
+ * @returns {Promise<boolean>} True if connected and ready, false on timeout
+ */
+async function waitForWallboxConnection(timeoutMs = 30000) {
+  const startTime = Date.now();
+  while (Date.now() - startTime < timeoutMs) {
+    const isConn = getState(IDS.wbConn)?.val === true;
+    const stat = getState(IDS.wbStat)?.val;
+    if (isConn && stat && stat !== "Unavailable") {
+      return true;
+    }
+    await wait(1000);
+  }
+  const finalConn = getState(IDS.wbConn)?.val === true;
+  const finalStat = getState(IDS.wbStat)?.val;
+  return finalConn && finalStat && finalStat !== "Unavailable";
+}
+
+/**
+ * Ensures the hardware station ceiling (evb_MaximumStationCurrent) is unlocked to 160 (16A).
+ * If currently < 160, sets it to 160, verifies ack, and triggers a one-time softReset + reconnect wait.
+ * @returns {Promise<boolean>} True if ceiling is >= 160 and wallbox is ready
+ */
+async function ensureHardwareStationCeiling() {
+  if (!existsState(IDS.wbMaxStationCurrent)) return true;
+
+  const maxState = getState(IDS.wbMaxStationCurrent);
+  const maxVal = Number(maxState?.val) || 0;
+  if (maxVal >= 160 && maxState?.ack === true) {
+    return true;
+  }
+
+  console.log(
+    `[EV3 Master] Hardware ceiling ${IDS.wbMaxStationCurrent} is ${maxVal} (< 160). Unlocking to 160 with one-time softReset...`,
+  );
+  ev3Notify(
+    "🔧 Wallbox-Hardware-Deckel wird einmalig auf 16A (160) angehoben (inkl. Soft-Reset ~2 Min)...",
+    2,
+  );
+
+  setState(IDS.wbMaxStationCurrent, 160);
+  const ackStart = Date.now();
+  let acked = false;
+  while (Date.now() - ackStart < 10000) {
+    await wait(500);
+    const check = getState(IDS.wbMaxStationCurrent);
+    if (check?.ack === true && Number(check.val) >= 160) {
+      acked = true;
+      break;
+    }
+  }
+
+  if (!acked) {
+    console.error(
+      `[EV3 Master] Failed to confirm ${IDS.wbMaxStationCurrent} = 160 within 10s. Aborting softReset.`,
+    );
+    ev3Notify("⚠️ Wallbox-Hardware-Deckel (160) wurde von OCPP nicht bestätigt!", 4);
+    return false;
+  }
+
+  console.log("[EV3 Master] Triggering one-time softReset on wallbox to apply 160 ceiling...");
+  setState(IDS.wbReset, true);
+  console.log(
+    `[EV3 Master] Waiting ${SOFT_RESET_WAIT_MS / 1000}s for EVBox Elvi reboot & reconnect...`,
+  );
+  await wait(SOFT_RESET_WAIT_MS);
+
+  const reconnected = await waitForWallboxConnection(30000);
+  if (reconnected) {
+    console.log(
+      "[EV3 Master] Wallbox reconnected after softReset with 16A hardware ceiling active.",
+    );
+    await wait(5000); // Settling pause for OCPP state sync
+    return true;
+  }
+
+  console.error("[EV3 Master] Timeout waiting for wallbox reconnection after softReset!");
+  ev3Notify("⚠️ Wallbox-Neustart: Verbindung nach Soft-Reset noch nicht wiederhergestellt!", 4);
+  return false;
+}
+
+/**
  * Sets the wallbox dynamic OCPP chargeLimit (6A or 16A via SetChargingProfile) on the fly
  * and verifies that the OCPP adapter confirms the change (ack === true with targetAmps).
  * @param {number} targetAmps 6 (6A) or 16 (16A)
@@ -220,30 +305,6 @@ async function setWallboxStationLimit(targetAmps) {
     return false;
   }
 
-  // Warn if hardware station ceiling is still below 160 (16A) when requesting fast charging
-  if (targetAmps >= CHARGE_LIMIT_FAST_A && existsState(IDS.wbMaxStationCurrent)) {
-    const maxStation = Number(getState(IDS.wbMaxStationCurrent)?.val) || 0;
-    if (maxStation < 160) {
-      console.warn(
-        `[EV3 Master] Hardware ceiling ${IDS.wbMaxStationCurrent} is ${maxStation} (< 160). Set to 160 and trigger softReset once so 16A is permitted!`,
-      );
-    }
-  }
-
-  const currentState = getState(IDS.wbLimit);
-  const currentVal = Number(currentState?.val) || 0;
-  const isAlreadyConfirmed = currentVal === targetAmps && currentState?.ack === true;
-
-  if (isAlreadyConfirmed) {
-    console.log(
-      `[EV3 Master] Wallbox chargeLimit already confirmed at ${targetAmps}A, no change needed.`,
-    );
-    return true;
-  }
-
-  console.log(
-    `[EV3 Master] Changing wallbox chargeLimit from ${currentVal}A to ${targetAmps}A on the fly...`,
-  );
   isChangingLimit = true;
   if (stopTimer) {
     clearTimeout(stopTimer);
@@ -251,6 +312,27 @@ async function setWallboxStationLimit(targetAmps) {
   }
 
   try {
+    // Automatically unlock hardware station ceiling to 160 (+ one-time softReset) if still < 160
+    if (targetAmps >= CHARGE_LIMIT_FAST_A) {
+      const ceilingOk = await ensureHardwareStationCeiling();
+      if (!ceilingOk) return false;
+    }
+
+    const currentState = getState(IDS.wbLimit);
+    const currentVal = Number(currentState?.val) || 0;
+    const isAlreadyConfirmed = currentVal === targetAmps && currentState?.ack === true;
+
+    if (isAlreadyConfirmed) {
+      console.log(
+        `[EV3 Master] Wallbox chargeLimit already confirmed at ${targetAmps}A, no change needed.`,
+      );
+      return true;
+    }
+
+    console.log(
+      `[EV3 Master] Changing wallbox chargeLimit from ${currentVal}A to ${targetAmps}A on the fly...`,
+    );
+
     setState(IDS.wbLimit, targetAmps);
 
     // Wait up to 10s for ocpp.0 to acknowledge (ack: true) the target chargeLimit
@@ -459,6 +541,11 @@ async function triggerStartSequence(reason = "PV-Surplus") {
   if (wbStatus === "Charging") {
     console.log(`[EV3 Master] Wallbox is already charging. Skipping start sequence.`);
     return;
+  }
+
+  // Ensure normal 6A chargeLimit before starting non-fast-charge sessions (since hardware ceiling is 16A)
+  if (getState(IDS.u_fastCharge)?.val !== true) {
+    await setWallboxStationLimit(CHARGE_LIMIT_NORMAL_A);
   }
 
   const readyToStart = ["Preparing", "Finishing", "SuspendedEVSE", "SuspendedEV"].includes(
