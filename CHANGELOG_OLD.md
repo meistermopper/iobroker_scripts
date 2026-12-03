@@ -4,6 +4,9 @@ This archive contains older changelog entries for the ioBroker Script Collection
 
 ---
 
+### [3.3.67] - 2026-11-29
+- fix(charge-master): verify ocpp ack when changing wallbox station current limit (charge_master.js)
+
 ### [3.3.66] - 2026-11-29
 - feat(dishwasher): add powerdisk replacement warning from dosContainersJson (geschirr.js)
 

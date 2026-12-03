@@ -14,7 +14,7 @@ const CONFIG = {
   dpDdnssKey: "0_userdata.0.Unifi.ddnss_key",
 
   // IP-Adressen für die Logik
-  ipFailover: "192.168.0.27", // Backup-Gateway (LTE)
+  ipFailover: "192.168.0.25", // Backup-Gateway (LTE)
   ipInternal: "192.168.1.1", // Lokale Gateway-IP (wird ignoriert)
 
   // Einstellungen
