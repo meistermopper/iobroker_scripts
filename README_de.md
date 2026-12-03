@@ -11,7 +11,7 @@
 ![Language - JavaScript](https://img.shields.io/badge/Language-JavaScript-F7DF1E?logo=javascript&logoColor=black&style=flat-square)
 ![Linter - Biome](https://img.shields.io/badge/Linter-Biome-60A5FA?logo=biome&logoColor=white&style=flat-square)
 ![Editor](https://img.shields.io/badge/Editor-Antigravity%20IDE-blueviolet?style=flat-square)
-![Version](https://img.shields.io/badge/Version-3.3.73-success?style=flat-square)
+![Version](https://img.shields.io/badge/Version-3.3.74-success?style=flat-square)
 
 Dieses Repository enthält meine persönliche Sammlung von Automatisierungsskripten für ioBroker. Diese Skripte steuern verschiedene Aspekte meines Smart Homes, von der Energieoptimierung bis hin zur raumspezifischen Steuerung.
 
@@ -105,6 +105,9 @@ Die Skriptverwaltung ist aufgeteilt zwischen Entwicklung (Antigravity IDE) und L
 
 ## 📝 Changelog
 
+### [3.3.74] - 2026-12-03
+- chore(unifi): rename Thomas_6G presence entry to Thomas (anwesenheit_unifi.js)
+
 ### [3.3.73] - 2026-12-03
 - Changed MAC for thomas (anwesenheit_unifi.js)
 
@@ -116,8 +119,5 @@ Die Skriptverwaltung ist aufgeteilt zwischen Entwicklung (Antigravity IDE) und L
 
 ### [3.3.70] - 2026-12-01
 - fix(bad): add astro twilight fallback for door-triggered light on (licht_bewegung_dunkel.js, licht_bewegung_dunkel.js)
-
-### [3.3.69] - 2026-11-30
-- feat(bad): turn on light via door contact to bypass Aqara PIR blind time (licht_bewegung_dunkel.js, licht_bewegung_dunkel.js)
 
 Ältere Einträge finden sich im [Changelog-Archiv](CHANGELOG_OLD.md).

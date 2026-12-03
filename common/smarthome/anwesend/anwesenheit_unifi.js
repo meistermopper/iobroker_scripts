@@ -23,9 +23,8 @@
 // --- KONFIGURATION ---
 // Liste der zu überwachenden Personen mit Name, MAC-Adresse und Ausschaltverzögerung (in ms)
 const people = [
-  { name: "Thomas", mac: "06:9d:5d:bb:38:12", delay: 120000 }, // 2 Minuten Puffer
   { name: "Kiki", mac: "c2:5e:0e:1b:0a:24", delay: 120000 },
-  { name: "Thomas_6G", mac: "1e:4a:b7:65:28:3c", delay: 120000 },
+  { name: "Thomas", mac: "06:9d:5d:bb:38:12", delay: 120000 },
 ];
 
 // Basispfad für die selbst erstellten ioBroker-Datenpunkte

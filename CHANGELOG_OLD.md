@@ -4,6 +4,9 @@ This archive contains older changelog entries for the ioBroker Script Collection
 
 ---
 
+### [3.3.69] - 2026-11-30
+- feat(bad): turn on light via door contact to bypass Aqara PIR blind time (licht_bewegung_dunkel.js, licht_bewegung_dunkel.js)
+
 ### [3.3.68] - 2026-11-30
 - fix(bad): prevent motion sensor from re-triggering light after door switch-off (licht_bewegung_dunkel.js, licht_bewegung_dunkel.js)
 
