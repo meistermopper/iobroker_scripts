@@ -4,6 +4,9 @@ This archive contains older changelog entries for the ioBroker Script Collection
 
 ---
 
+### [3.3.72] - 2026-12-03
+- chore(unifi): update LTE failover gateway IP in failover_dyndns_master (failover_dyndns_master.js)
+
 ### [3.3.71] - 2026-12-02
 - feat(bad): add wasp-in-a-box short timeout for open bathroom doors (licht_bewegung_dunkel.js, licht_bewegung_dunkel.js)
 

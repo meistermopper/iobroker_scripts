@@ -1,9 +1,9 @@
 /* eslint-env es2022 */
 /**
- * Name:    UniFi Master-Guard (Ereignis & Intervall)
- * Version: 5.0 (Silent Night)
- * Zweck:   Überwacht IP-Wechsel, Failover-Zeiten, DDNS-Updates
- * und prüft regelmäßig auf IP-Diskrepanzen.
+ * Name:   UniFi Master-Guard (Events & Interval)
+ * Purpose:
+ * Monitors WAN IP changes and LTE failover durations reported by UniFi,
+ * and periodically cross-checks the UniFi WAN IP against an external IP service.
  */
 
 // --- 1. KONFIGURATION ---
@@ -11,7 +11,6 @@ const CONFIG = {
   // Datenpunkte (Pfade bitte ggf. anpassen)
   dpWanIp: "unifi-network.0.devices.78:45:58:c7:61:75.ip",
   dpAktuelleIp: "0_userdata.0.System.aktuelle_IP",
-  dpDdnssKey: "0_userdata.0.Unifi.ddnss_key",
 
   // IP-Adressen für die Logik
   ipFailover: "192.168.0.25", // Backup-Gateway (LTE)
@@ -19,8 +18,6 @@ const CONFIG = {
 
   // Einstellungen
   checkInterval: "*/30 * * * *", // Alle 30 Minuten externer IP-Check
-  startStundeRuhe: 20, // Ab 20:00 Uhr keine Sounds
-  endeStundeRuhe: 8, // Ab 08:00 Uhr wieder mit Sound
 };
 
 // Interner Speicher für Zustände
@@ -56,16 +53,8 @@ on({ id: CONFIG.dpWanIp, change: "ne" }, async (obj) => {
 
   // FALL 2: IP-Wechsel (DSL/Glasfaser) oder Rückkehr aus Failover
   if (neueIp !== gespeicherteIp && neueIp !== CONFIG.ipFailover) {
-    // DDNS Update ausführen (native httpGet)
-    const ddnssKey = getState(CONFIG.dpDdnssKey)?.val;
-    if (ddnssKey) {
-      httpGet(`https://www.ddnss.de/upd.php?key=${ddnssKey}&host=all`, (err) => {
-        if (!err) console.log("UniFi-Guard: DDNS Update gesendet");
-      });
-    }
-
     let title = "IP-Wechsel";
-    let msg = `Neue WAN-IP: ${neueIp}, DDNS wurde aktualisiert`;
+    let msg = `Neue WAN-IP: ${neueIp}`;
 
     // Dauer berechnen, falls wir aus einem Failover kommen
     if (GUARD.failoverActive) {
@@ -104,7 +93,7 @@ schedule(CONFIG.checkInterval, async () => {
           `IP-Abgleich fehlerhaft! ` +
           `UniFi meldet: ${unifiIp}, ` +
           `Amazon sieht: ${echteIp}, ` +
-          `Prüfe die DynDNS-Funktion`;
+          `Prüfe die UniFi-WAN-Verbindung`;
         sendGlobalNotify(warnung, "UniFi Guard", 3); // Hier wird die globale Funktion verwendet
         GUARD.discrepancyAlarm = true;
       }
