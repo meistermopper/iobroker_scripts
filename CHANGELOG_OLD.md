@@ -4,6 +4,9 @@ This archive contains older changelog entries for the ioBroker Script Collection
 
 ---
 
+### [3.3.74] - 2026-12-03
+- chore(unifi): rename Thomas_6G presence entry to Thomas (anwesenheit_unifi.js)
+
 ### [3.3.73] - 2026-12-03
 - Changed MAC for thomas (anwesenheit_unifi.js)
 

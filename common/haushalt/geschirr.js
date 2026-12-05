@@ -36,7 +36,7 @@ const IDS = {
 const DAY_START = "08:00";
 const DAY_END = "20:00";
 const START_NOTIFY_DELAY_MS = 10000; // 10 Sekunden Verzögerung vor Abruf der Endzeit
-const POWERDISK_WARN_PERCENT = 15; // Warnung zum Austausch der PowerDisk ab <= 15% Füllstand
+const POWERDISK_WARN_PERCENT = 5; // Warnung zum Austausch der PowerDisk ab <= 5% Füllstand
 
 // Programm-Mapping (Rohwert -> Klartext)
 const PROGRAMME = {
