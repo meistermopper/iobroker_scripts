@@ -4,6 +4,9 @@ This archive contains older changelog entries for the ioBroker Script Collection
 
 ---
 
+### [3.3.73] - 2026-12-03
+- Changed MAC for thomas (anwesenheit_unifi.js)
+
 ### [3.3.72] - 2026-12-03
 - chore(unifi): update LTE failover gateway IP in failover_dyndns_master (failover_dyndns_master.js)
 
