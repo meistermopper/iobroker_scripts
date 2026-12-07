@@ -362,7 +362,7 @@ on({ id: IDS.status, change: "ne" }, (obj) => {
   }
 });
 
-// Monthly care reminder via Telegram & Gotify (every 7th at 09:00, skipped if care ran within last 25 days)
+// Monthly care reminder via Telegram, Gotify & TTS (every 7th at 09:00, skipped if care ran within last 25 days)
 schedule(CARE_REMINDER_CRON, () => {
   const lastCareRun = existsState(IDS.lastCareRunSaved)
     ? Number(getState(IDS.lastCareRunSaved)?.val) || 0
@@ -377,7 +377,8 @@ schedule(CARE_REMINDER_CRON, () => {
     "🧼 Erinnerung: Der Geschirrspüler benötigt wieder das Pflegeprogramm (Maschinenpflege / Gerätepflege).",
     "Haushalt",
     1,
-    null,
+    50,
+    "Erinnerung: Der Geschirrspüler benötigt wieder das Pflegeprogramm.",
   );
 });
 

@@ -8,7 +8,7 @@
 ![Language - JavaScript](https://img.shields.io/badge/Language-JavaScript-F7DF1E?logo=javascript&logoColor=black&style=flat-square)
 ![Linter - Biome](https://img.shields.io/badge/Linter-Biome-60A5FA?logo=biome&logoColor=white&style=flat-square)
 ![Editor](https://img.shields.io/badge/Editor-Antigravity%20IDE-blueviolet?style=flat-square)
-![Version](https://img.shields.io/badge/Version-3.3.82-success?style=flat-square)
+![Version](https://img.shields.io/badge/Version-3.3.83-success?style=flat-square)
 
 This repository contains my personal collection of automation scripts for ioBroker. These scripts control various aspects of my smart home, from energy optimization to room-specific controls.
 
@@ -102,6 +102,9 @@ Script management is separated between development (Antigravity IDE) and runtime
 
 ## 📝 Changelog
 
+### [3.3.83] - 2026-12-07
+- feat(geschirr): enable TTS voice announcement for monthly care reminder (geschirr.js)
+
 ### [3.3.82] - 2026-12-07
 - feat(geschirr): add monthly Telegram/Gotify care program reminder with 25-day skip (geschirr.js)
 
@@ -113,8 +116,5 @@ Script management is separated between development (Antigravity IDE) and runtime
 
 ### [3.3.79] - 2026-12-05
 - chore(geschirr): lower PowerDisk replacement warning threshold to 5% (geschirr.js)
-
-### [3.3.78] - 2026-12-05
-- feat(sauna): trigger sauna light, radio and random TTS announcement at 60°C (session_master.js)
 
 Older entries can be found in the [Changelog Archive](CHANGELOG_OLD.md).
