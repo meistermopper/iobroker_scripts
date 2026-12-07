@@ -19,6 +19,7 @@ const SENDER_CONFIG = {
   mdrkultur: { preset: 7, name: "MDR Kultur" },
   ffh: { preset: 9, name: "FFH" },
   jazzloft: { preset: 10, name: "Jazz Loft" },
+  jazzhits: { preset: 11, name: "1000 Jazz Hits" },
 };
 
 const IDS = {

@@ -8,7 +8,7 @@
 ![Language - JavaScript](https://img.shields.io/badge/Language-JavaScript-F7DF1E?logo=javascript&logoColor=black&style=flat-square)
 ![Linter - Biome](https://img.shields.io/badge/Linter-Biome-60A5FA?logo=biome&logoColor=white&style=flat-square)
 ![Editor](https://img.shields.io/badge/Editor-Antigravity%20IDE-blueviolet?style=flat-square)
-![Version](https://img.shields.io/badge/Version-3.3.79-success?style=flat-square)
+![Version](https://img.shields.io/badge/Version-3.3.80-success?style=flat-square)
 
 This repository contains my personal collection of automation scripts for ioBroker. These scripts control various aspects of my smart home, from energy optimization to room-specific controls.
 
@@ -102,6 +102,9 @@ Script management is separated between development (Antigravity IDE) and runtime
 
 ## 📝 Changelog
 
+### [3.3.80] - 2026-12-07
+- chore(sauna): add HEOS preset 11 (1000 Jazz Hits) and set as preferred sender (radio.js, session_master.js)
+
 ### [3.3.79] - 2026-12-05
 - chore(geschirr): lower PowerDisk replacement warning threshold to 5% (geschirr.js)
 
@@ -113,8 +116,5 @@ Script management is separated between development (Antigravity IDE) and runtime
 
 ### [3.3.76] - 2026-12-03
 - feat(charge-master): auto-unlock 16A hardware ceiling once and enforce 6A default on start (charge_master.js)
-
-### [3.3.75] - 2026-12-03
-- feat(charge-master): switch dynamic current control to OCPP 1.chargeLimit (charge_master.js)
 
 Older entries can be found in the [Changelog Archive](CHANGELOG_OLD.md).

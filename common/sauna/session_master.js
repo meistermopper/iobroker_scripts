@@ -22,7 +22,7 @@
 const ID_SAUNA_AKTIV = "0_userdata.0.Haushalt.sauna_laeuft";
 
 // 2. Audio-Einstellungen
-const PREFERED_SENDER = "smoothjazz"; // Standard-Sender für Automatik (Schlüssel aus saunaMap)
+const PREFERED_SENDER = "jazzhits"; // Standard-Sender für Automatik (Schlüssel aus saunaMap)
 const VOL_SAUNA = 10; // Start-Lautstärke Sauna HEOS (0 - 100)
 const _VOL_BAD = 15; // Referenz-Lautstärke Bad während Sauna (wird in bad_unten/radio.js gesteuert)
 
@@ -83,6 +83,7 @@ const saunaMap = {
   swissjazz: { preset: 6, name: "Swiss Jazz" },
   mdrkultur: { preset: 7, name: "MDR Kultur" },
   jazzloft: { preset: 10, name: "Jazz Loft" },
+  jazzhits: { preset: 11, name: "1000 Jazz Hits" },
 };
 
 // =============================================================================
