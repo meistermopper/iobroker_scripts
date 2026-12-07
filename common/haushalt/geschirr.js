@@ -296,20 +296,25 @@ on({ id: IDS.status, change: "ne" }, (obj) => {
 
     const wasserZeile = typeof wasserL === "number" ? `Wasser: ${wasserL} l\n` : "";
 
-    // PowerDisk-Status auswerten und bei niedrigem Füllstand Warnhinweis ergänzen
+    // Evaluate PowerDisk fill level with two-stage warning (<= 5% low buffer, <= 0% empty)
     const powerDisk = getPowerDiskInfo();
+    const powerDiskPct =
+      powerDisk !== null && typeof powerDisk.fuellstandProzent === "number"
+        ? powerDisk.fuellstandProzent
+        : null;
+    const isPowerDiskEmpty = powerDiskPct !== null && powerDiskPct <= 0;
     const isPowerDiskLow =
-      powerDisk !== null &&
-      typeof powerDisk.fuellstandProzent === "number" &&
-      powerDisk.fuellstandProzent <= POWERDISK_WARN_PERCENT;
+      powerDiskPct !== null && powerDiskPct > 0 && powerDiskPct <= POWERDISK_WARN_PERCENT;
 
     let powerDiskZeile = "";
-    if (isPowerDiskLow) {
+    if (isPowerDiskEmpty || isPowerDiskLow) {
       const details = [];
       if (powerDisk.dosierungMl !== null) details.push(`Dosierung: ${powerDisk.dosierungMl} ml`);
       if (powerDisk.groesseMl !== null) details.push(`Größe: ${powerDisk.groesseMl} ml`);
-      const detailSuffix = details.length > 0 ? ` (${details.join(", ")})` : "";
-      powerDiskZeile = `\n⚠️ PowerDisk austauschen: ${powerDisk.fuellstandProzent}%${detailSuffix}\n`;
+      const detailSuffix = details.length > 0 ? `, ${details.join(", ")}` : "";
+      powerDiskZeile = isPowerDiskEmpty
+        ? `\n🚨 PowerDisk leer (${powerDiskPct}%${detailSuffix}): Die Powerdisk muss ersetzt werden.\n`
+        : `\n⚠️ PowerDisk fast leer (${powerDiskPct}%${detailSuffix}): Ersetze die Powerdisk, wenn die nächste Ladung sehr verschmutzt ist!\n`;
     }
 
     const meldetext =
@@ -323,9 +328,13 @@ on({ id: IDS.status, change: "ne" }, (obj) => {
       powerDiskZeile +
       `</pre>`;
 
-    const voiceText = isPowerDiskLow
-      ? "Der Geschirrspüler kann ausgeräumt werden. Bitte die PowerDisk austauschen."
-      : "Der Geschirrspüler kann ausgeräumt werden.";
+    let voiceText = "Der Geschirrspüler kann ausgeräumt werden.";
+    if (isPowerDiskEmpty) {
+      voiceText = "Der Geschirrspüler kann ausgeräumt werden. Die Powerdisk muss ersetzt werden.";
+    } else if (isPowerDiskLow) {
+      voiceText =
+        "Der Geschirrspüler kann ausgeräumt werden. Ersetze die Powerdisk, wenn die nächste Ladung sehr verschmutzt ist!";
+    }
 
     const isDaytime = compareTime(DAY_START, DAY_END, "between");
     sendGlobalNotify(meldetext, "Haushalt", 1, isDaytime ? 50 : null, voiceText);

@@ -4,6 +4,9 @@ This archive contains older changelog entries for the ioBroker Script Collection
 
 ---
 
+### [3.3.76] - 2026-12-03
+- feat(charge-master): auto-unlock 16A hardware ceiling once and enforce 6A default on start (charge_master.js)
+
 ### [3.3.75] - 2026-12-03
 - feat(charge-master): switch dynamic current control to OCPP 1.chargeLimit (charge_master.js)
 
