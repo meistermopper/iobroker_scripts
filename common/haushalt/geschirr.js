@@ -30,6 +30,7 @@ const IDS = {
   isSpuelenAktiv: "0_userdata.0.Haushalt.spuelen",
   programmRaw: "alias.0.kueche.geschirr.Programmbezeichnung_raw",
   programm: "alias.0.kueche.geschirr.Programmbezeichnung",
+  lastCareRunSaved: "0_userdata.0.Haushalt.spuelen_pflege_zuletzt",
 };
 
 // Parameter für Benachrichtigungen & Zeiten
@@ -37,6 +38,9 @@ const DAY_START = "08:00";
 const DAY_END = "20:00";
 const START_NOTIFY_DELAY_MS = 10000; // 10 Sekunden Verzögerung vor Abruf der Endzeit
 const POWERDISK_WARN_PERCENT = 5; // Warnung zum Austausch der PowerDisk ab <= 5% Füllstand
+const CARE_PROGRAM_IDS = [2, 27, 214]; // Program IDs for Maschinenpflege / Gerätepflege
+const CARE_REMINDER_CRON = "0 9 7 * *"; // Monthly on the 7th at 09:00 (matching Google Calendar)
+const CARE_RECENT_WINDOW_MS = 25 * 24 * 60 * 60 * 1000; // Skip reminder if care ran within 25 days
 
 // Programm-Mapping (Rohwert -> Klartext)
 const PROGRAMME = {
@@ -125,6 +129,13 @@ async function initGeschirrSystem() {
       name: "Geschirrspüler Spüldauer",
       unit: "min",
       role: "value",
+    });
+  }
+  if (!existsState(IDS.lastCareRunSaved)) {
+    await createStateAsync(IDS.lastCareRunSaved, 0, {
+      type: "number",
+      name: "Geschirrspüler letzte Gerätepflege (Timestamp)",
+      role: "value.time",
     });
   }
 }
@@ -285,7 +296,17 @@ on({ id: IDS.status, change: "ne" }, (obj) => {
     const energieHeute = getState(IDS.energyToday)?.val || 0;
     const euroHeute = (energieHeute * strompreisProKWh).toFixed(2);
 
+    const programmRawVal = Number(getState(IDS.programmRaw)?.val);
     const programm = getState(IDS.programm)?.val || "Unbekannt";
+    // Record timestamp when a maintenance/care cycle finishes so monthly reminders can skip if recent
+    if (
+      CARE_PROGRAM_IDS.includes(programmRawVal) ||
+      programm === "Maschinenpflege" ||
+      programm === "Gerätepflege"
+    ) {
+      setState(IDS.lastCareRunSaved, Date.now(), true);
+    }
+
     setState(IDS.isSpuelenAktiv, false, true);
     startZeit = null;
     energieStart = null;
@@ -339,6 +360,25 @@ on({ id: IDS.status, change: "ne" }, (obj) => {
     const isDaytime = compareTime(DAY_START, DAY_END, "between");
     sendGlobalNotify(meldetext, "Haushalt", 1, isDaytime ? 50 : null, voiceText);
   }
+});
+
+// Monthly care reminder via Telegram & Gotify (every 7th at 09:00, skipped if care ran within last 25 days)
+schedule(CARE_REMINDER_CRON, () => {
+  const lastCareRun = existsState(IDS.lastCareRunSaved)
+    ? Number(getState(IDS.lastCareRunSaved)?.val) || 0
+    : 0;
+  if (lastCareRun > 0 && Date.now() - lastCareRun < CARE_RECENT_WINDOW_MS) {
+    console.log(
+      "[Geschirrspüler] Skipping monthly care reminder: care program already ran within the last 25 days.",
+    );
+    return;
+  }
+  sendGlobalNotify(
+    "🧼 Erinnerung: Der Geschirrspüler benötigt wieder das Pflegeprogramm (Maschinenpflege / Gerätepflege).",
+    "Haushalt",
+    1,
+    null,
+  );
 });
 
 // --- 4. LIFECYCLE CLEANUP ---

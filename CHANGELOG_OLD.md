@@ -4,6 +4,9 @@ This archive contains older changelog entries for the ioBroker Script Collection
 
 ---
 
+### [3.3.77] - 2026-12-04
+- chore(unifi): remove DDNSS.de integration and legacy example script (ip_ddnss_ipv4.js, failover_dyndns_master.js)
+
 ### [3.3.76] - 2026-12-03
 - feat(charge-master): auto-unlock 16A hardware ceiling once and enforce 6A default on start (charge_master.js)
 
