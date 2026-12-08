@@ -19,6 +19,7 @@ const RADIO_CONFIG = {
   swissjazz: { preset: 6, vol: 25, name: "Swiss Jazz" },
   mdrkultur: { preset: 7, vol: 25, name: "MDR Kultur" },
   ffh: { preset: 9, vol: 25, name: "FFH" },
+  jazzhits: { preset: 11, vol: 25, name: "1000 Jazz Hits" },
 };
 
 // --- LOGIK ---

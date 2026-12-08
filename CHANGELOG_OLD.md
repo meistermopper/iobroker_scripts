@@ -4,6 +4,9 @@ This archive contains older changelog entries for the ioBroker Script Collection
 
 ---
 
+### [3.3.80] - 2026-12-07
+- chore(sauna): add HEOS preset 11 (1000 Jazz Hits) and set as preferred sender (radio.js, session_master.js)
+
 ### [3.3.79] - 2026-12-05
 - chore(geschirr): lower PowerDisk replacement warning threshold to 5% (geschirr.js)
 
