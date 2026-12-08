@@ -30,7 +30,7 @@ const IDS = {
   hueStop: "alias.0.bad_unten.schalter.brightness_stop",
   bwm: "alias.0.bad_unten.bwm.occupancy",
   denonVol: "denon.0.zone2.volume",
-  denonPower: "denon.0.zone2.powerZone",
+  denonPower: "denon.0.zone2.power",
   heosState: "alias.0.bad_unten.media.heos.state",
   heosCmd: "alias.0.bad_unten.media.heos.command",
   userSender: "0_userdata.0.heos.Bad.sender",

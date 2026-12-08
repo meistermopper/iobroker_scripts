@@ -4,7 +4,7 @@
 // Automatische Klangmodus-Wahl basierend auf Harmony Aktivitäten
 // =============================================================================
 
-const ID_DENON_MODE = "denon.0.settings.surroundMode";
+const ID_DENON_MODE = "denon.0.main.surroundMode";
 
 // Mapping: Welche Aktivität bekommt welchen Modus?
 // Benutze die Namen aus deinem Objekt (z.B. "STEREO", "DOLBY DIGITAL")

@@ -5,7 +5,7 @@
 
 // --- KONFIGURATION ---
 const ID_SENDER_TRIGGER = "0_userdata.0.heos.Wohnzimmer.sender";
-const ID_DENON_POWER = "denon.0.zoneMain.powerZone";
+const ID_DENON_POWER = "denon.0.main.power";
 const ID_HEOS_COMMAND = "heos.0.players.217493250.command";
 const ID_RADIO_STATUS = "0_userdata.0.heos.Wohnzimmer.radio_status";
 

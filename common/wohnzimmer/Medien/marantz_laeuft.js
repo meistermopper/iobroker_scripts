@@ -1,7 +1,7 @@
 /* eslint-env es2022 */
 // --- KONFIGURATION ---
-const ID_ZONE_MAIN = "denon.0.zoneMain.powerZone";
-const ID_ZONE_2 = "denon.0.zone2.powerZone";
+const ID_ZONE_MAIN = "denon.0.main.power";
+const ID_ZONE_2 = "denon.0.zone2.power";
 const ID_RESULT = "0_userdata.0.heos.Wohnzimmer.Marantz_läuft";
 
 // --- LOGIK ---

@@ -8,7 +8,7 @@
 ![Language - JavaScript](https://img.shields.io/badge/Language-JavaScript-F7DF1E?logo=javascript&logoColor=black&style=flat-square)
 ![Linter - Biome](https://img.shields.io/badge/Linter-Biome-60A5FA?logo=biome&logoColor=white&style=flat-square)
 ![Editor](https://img.shields.io/badge/Editor-Antigravity%20IDE-blueviolet?style=flat-square)
-![Version](https://img.shields.io/badge/Version-3.3.85-success?style=flat-square)
+![Version](https://img.shields.io/badge/Version-3.3.86-success?style=flat-square)
 
 This repository contains my personal collection of automation scripts for ioBroker. These scripts control various aspects of my smart home, from energy optimization to room-specific controls.
 
@@ -102,6 +102,9 @@ Script management is separated between development (Antigravity IDE) and runtime
 
 ## 📝 Changelog
 
+### [3.3.86] - 2026-12-08
+- refactor(denon): migrate datapoint IDs to ioBroker.denon v2.0 schema (radio.js, denon_surr_manager.js, marantz_laeuft.js, radio_heos.js)
+
 ### [3.3.85] - 2026-12-08
 - chore(wohnzimmer): add HEOS preset 11 (1000 Jazz Hits) to radio_heos (radio_heos.js)
 
@@ -113,8 +116,5 @@ Script management is separated between development (Antigravity IDE) and runtime
 
 ### [3.3.82] - 2026-12-07
 - feat(geschirr): add monthly Telegram/Gotify care program reminder with 25-day skip (geschirr.js)
-
-### [3.3.81] - 2026-12-07
-- feat(geschirr): add two-stage PowerDisk warning for low (1-5%) and empty (0%) levels (geschirr.js)
 
 Older entries can be found in the [Changelog Archive](CHANGELOG_OLD.md).
