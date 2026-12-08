@@ -4,6 +4,9 @@ This archive contains older changelog entries for the ioBroker Script Collection
 
 ---
 
+### [3.3.82] - 2026-12-07
+- feat(geschirr): add monthly Telegram/Gotify care program reminder with 25-day skip (geschirr.js)
+
 ### [3.3.81] - 2026-12-07
 - feat(geschirr): add two-stage PowerDisk warning for low (1-5%) and empty (0%) levels (geschirr.js)
 

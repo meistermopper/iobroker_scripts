@@ -1,8 +1,16 @@
 /* eslint-env es2022 */
 /**
- * Name:   Terrassen-Klingel (Anrufe & Haustür)
- * Zweck:  Meldet eingehende Anrufe oder Haustür-Klingeln auf der Terrasse (Google Mini via sayit.1) und benachrichtigt via Telegram & Gotify.
+ * Name:   Terrace Doorbell & Call Monitor (Calls, Haustür & Snapshot Archive)
+ * Purpose:
+ * Announces incoming calls or front-door rings on the terrace (Google Mini via sayit.1),
+ * blinks living-room Hue lights on doorbell events, captures a JPEG snapshot from the
+ * Alphatech IP video doorbell with 30-day local archive rotation, and sends notifications
+ * via Telegram (including photo) and Gotify (priority 5 for doorbell).
  */
+
+const fs = require("node:fs");
+const http = require("node:http");
+const path = require("node:path");
 
 // --- KONFIGURATION ---
 // Datenpunkt des TR-064 Callmonitors: true bei eingehendem Anruf
@@ -28,10 +36,22 @@ const ID_SAYIT_VOLUME = "sayit.1.tts.volume";
 const ID_LAMP_EI_COMMAND = "hue.0.Ei.command";
 const ID_LAMP_KOMMODE_COMMAND = "hue.0.Kommode.command";
 
+// IP-Video-Türklingel Snapshot-Konfiguration (Alphatech)
+const DOORBELL_SNAPSHOT_URL = "http://192.168.178.160/video.jpg";
+const SNAPSHOT_DIR = "/opt/iobroker/iobroker-data/files/vis.0/projektx/klingel";
+const SNAPSHOT_LATEST_FILE = "latest.jpg";
+const SNAPSHOT_DELAY_MS = 500; // Delay before fetching JPEG after doorbell detection
+const SNAPSHOT_HTTP_TIMEOUT_MS = 5000; // HTTP GET timeout in ms
+const SNAPSHOT_RETENTION_DAYS = 30; // Delete archived snapshots older than 30 days
+const TELEGRAM_INSTANCE = "telegram.0";
+
 // --- LOGIK ---
 
-// Globale Variable für die Blink-Timeouts, um Überlappungen zu vermeiden
+// Globale Variablen für Timer & Concurrency-Schutz
 let blinkTimeouts = [];
+let ringingTimeout = null;
+let snapshotTimeout = null;
+let isCapturingSnapshot = false;
 
 /**
  * Stoppt alle laufenden Timeouts des optischen Klingel-Signals.
@@ -139,11 +159,131 @@ function triggerVisualAlert() {
   blinkTimeouts.push(restoreTimeoutId);
 }
 
+/**
+ * Fetches a binary Buffer from the given HTTP URL with timeout and status validation.
+ * @param {string} url Target HTTP URL
+ * @param {number} timeoutMs Request timeout in milliseconds
+ * @returns {Promise<Buffer>} Downloaded binary payload
+ */
+function fetchSnapshotBuffer(url, timeoutMs) {
+  return new Promise((resolve, reject) => {
+    const req = http.get(url, { timeout: timeoutMs }, (res) => {
+      if (res.statusCode !== 200) {
+        res.resume();
+        reject(new Error(`Unexpected HTTP status ${res.statusCode}`));
+        return;
+      }
+
+      const chunks = [];
+      res.on("data", (chunk) => chunks.push(chunk));
+      res.on("end", () => resolve(Buffer.concat(chunks)));
+      res.on("error", reject);
+    });
+
+    req.on("timeout", () => {
+      req.destroy(new Error(`Request timed out after ${timeoutMs}ms`));
+    });
+    req.on("error", reject);
+  });
+}
+
+/**
+ * Removes archived doorbell snapshots (`klingel_*.jpg`) older than SNAPSHOT_RETENTION_DAYS.
+ */
+async function cleanupOldSnapshots() {
+  try {
+    const entries = await fs.promises.readdir(SNAPSHOT_DIR);
+    const cutoffMs = Date.now() - SNAPSHOT_RETENTION_DAYS * 24 * 60 * 60 * 1000;
+    let deletedCount = 0;
+
+    for (const fileName of entries) {
+      if (!fileName.startsWith("klingel_") || !fileName.endsWith(".jpg")) continue;
+      const fullPath = path.join(SNAPSHOT_DIR, fileName);
+      try {
+        const stat = await fs.promises.stat(fullPath);
+        if (stat.mtimeMs < cutoffMs) {
+          await fs.promises.unlink(fullPath);
+          deletedCount++;
+        }
+      } catch (fileErr) {
+        console.warn(
+          `[Terrassen-Klingel] Failed to inspect/remove ${fileName}: ${fileErr.message}`,
+        );
+      }
+    }
+
+    if (deletedCount > 0) {
+      console.log(
+        `[Terrassen-Klingel] Deleted ${deletedCount} doorbell snapshot(s) older than ${SNAPSHOT_RETENTION_DAYS} days.`,
+      );
+    }
+  } catch (err) {
+    console.warn(`[Terrassen-Klingel] Snapshot rotation error: ${err.message}`);
+  }
+}
+
+/**
+ * Captures a JPEG snapshot from the Alphatech doorbell, archives it with a timestamp,
+ * updates `latest.jpg` for VIS, sends the photo via Telegram, and rotates old files.
+ */
+async function captureAndSendDoorbellSnapshot() {
+  if (isCapturingSnapshot) {
+    console.log("[Terrassen-Klingel] Snapshot capture already in progress, skipping duplicate.");
+    return;
+  }
+  isCapturingSnapshot = true;
+
+  try {
+    const imageBuffer = await fetchSnapshotBuffer(DOORBELL_SNAPSHOT_URL, SNAPSHOT_HTTP_TIMEOUT_MS);
+
+    // Verify JPEG magic bytes (FF D8) to avoid saving HTML error pages
+    if (imageBuffer.length < 2 || imageBuffer[0] !== 0xff || imageBuffer[1] !== 0xd8) {
+      throw new Error(`Invalid JPEG payload received (${imageBuffer.length} bytes)`);
+    }
+
+    await fs.promises.mkdir(SNAPSHOT_DIR, { recursive: true });
+
+    const now = new Date();
+    const pad = (n) => String(n).padStart(2, "0");
+    const fileStamp =
+      `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}_` +
+      `${pad(now.getHours())}-${pad(now.getMinutes())}-${pad(now.getSeconds())}`;
+    const displayTime =
+      `${pad(now.getDate())}.${pad(now.getMonth() + 1)}.${now.getFullYear()} ` +
+      `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+
+    const archivePath = path.join(SNAPSHOT_DIR, `klingel_${fileStamp}.jpg`);
+    const latestPath = path.join(SNAPSHOT_DIR, SNAPSHOT_LATEST_FILE);
+
+    await fs.promises.writeFile(archivePath, imageBuffer);
+    await fs.promises.writeFile(latestPath, imageBuffer);
+
+    console.log(
+      `[Terrassen-Klingel] Doorbell snapshot saved (${imageBuffer.length} bytes): ${archivePath}`,
+    );
+
+    // Send captured photo via Telegram adapter
+    sendTo(TELEGRAM_INSTANCE, "send", {
+      text: archivePath,
+      caption: `🚪 Es klingelt an der Haustür (${displayTime})`,
+    });
+
+    await cleanupOldSnapshots();
+  } catch (err) {
+    console.error(`[Terrassen-Klingel] Doorbell snapshot failed: ${err.message}`);
+  } finally {
+    isCapturingSnapshot = false;
+  }
+}
+
 // Trigger reagiert nur, wenn das Telefon anfängt zu klingeln (ringing wechselt auf true)
 on({ id: ID_RINGING, val: true }, () => {
+  if (ringingTimeout) clearTimeout(ringingTimeout);
+
   // 1 Sekunde Verzögerung (Timeout), damit der TR-064 Adapter die Anruferdaten
   // aus der FRITZ!Box auslesen und die Datenpunkte befüllen kann, bevor wir sie abfragen.
-  setTimeout(() => {
+  ringingTimeout = setTimeout(() => {
+    ringingTimeout = null;
     // Aktuelle Werte des eingegangenen Anrufs abfragen
     const callerName = getState(ID_CALLER_NAME)?.val;
     const callerNumber = getState(ID_CALLER_NUMBER)?.val;
@@ -160,13 +300,22 @@ on({ id: ID_RINGING, val: true }, () => {
     let speakText = "";
     let notifyText = "";
     let category = "Telefon";
+    let notifyPriority = 2;
 
     if (isDoorbell) {
       // Wenn es an der Haustür klingelt
       speakText = "Es klingelt an der Haustür.";
       notifyText = "Es klingelt an der Haustür!";
       category = "Haustür";
+      notifyPriority = 5; // Higher Gotify priority for audible alert
       triggerVisualAlert();
+
+      // Schedule snapshot capture after configured delay
+      if (snapshotTimeout) clearTimeout(snapshotTimeout);
+      snapshotTimeout = setTimeout(() => {
+        snapshotTimeout = null;
+        captureAndSendDoorbellSnapshot();
+      }, SNAPSHOT_DELAY_MS);
     } else {
       // Standard-Sprachausgabe für normale Anrufe (falls der Anrufer unbekannt ist)
       speakText = "Das Telefon klingelt";
@@ -216,6 +365,14 @@ on({ id: ID_RINGING, val: true }, () => {
     }
 
     // 2. Text-Benachrichtigungen an Telegram und Gotify via globale Funktion senden
-    sendGlobalNotify(notifyText, category, 2);
+    sendGlobalNotify(notifyText, category, notifyPriority);
   }, 1000);
+});
+
+// Clean up all active timers on script stop or restart
+onStop((callback) => {
+  clearBlinkTimeouts();
+  if (ringingTimeout) clearTimeout(ringingTimeout);
+  if (snapshotTimeout) clearTimeout(snapshotTimeout);
+  callback();
 });
