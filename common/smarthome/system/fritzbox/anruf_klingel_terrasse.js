@@ -10,7 +10,6 @@
 
 const fs = require("node:fs");
 const http = require("node:http");
-const path = require("node:path");
 
 // --- KONFIGURATION ---
 // Datenpunkt des TR-064 Callmonitors: true bei eingehendem Anruf
@@ -231,19 +230,28 @@ async function cleanupOldSnapshots() {
     const cutoffMs = Date.now() - SNAPSHOT_RETENTION_DAYS * 24 * 60 * 60 * 1000;
     let deletedCount = 0;
 
-    for (const fileName of entries) {
-      if (!fileName.startsWith("klingel_") || !fileName.endsWith(".jpg")) continue;
-      const fullPath = path.join(SNAPSHOT_FS_DIR, fileName);
-      try {
-        const stat = await fs.promises.stat(fullPath);
-        if (stat.mtimeMs < cutoffMs) {
+    for (const entry of entries) {
+      // ioBroker's sandboxed fs.readdir may return Dirent/metadata objects instead of plain strings
+      const fileName = typeof entry === "string" ? entry : entry?.file || entry?.name || "";
+      const match = /^klingel_(\d{4})-(\d{2})-(\d{2})_(\d{2})-(\d{2})-(\d{2})\.jpg$/.exec(fileName);
+      if (!match) continue;
+
+      const fileTimeMs = new Date(
+        Number(match[1]),
+        Number(match[2]) - 1,
+        Number(match[3]),
+        Number(match[4]),
+        Number(match[5]),
+        Number(match[6]),
+      ).getTime();
+
+      if (fileTimeMs < cutoffMs) {
+        try {
           await delVisFileAsync(SNAPSHOT_VIS_ADAPTER, `${SNAPSHOT_VIS_SUBDIR}/${fileName}`);
           deletedCount++;
+        } catch (fileErr) {
+          console.warn(`[Terrassen-Klingel] Failed to remove ${fileName}: ${fileErr.message}`);
         }
-      } catch (fileErr) {
-        console.warn(
-          `[Terrassen-Klingel] Failed to inspect/remove ${fileName}: ${fileErr.message}`,
-        );
       }
     }
 

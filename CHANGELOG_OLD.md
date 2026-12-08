@@ -4,6 +4,9 @@ This archive contains older changelog entries for the ioBroker Script Collection
 
 ---
 
+### [3.3.84] - 2026-12-08
+- fix(weihnachtszeit): update Christmas scriptEnabled IDs and add existsState guard (weihnachtszeit.js)
+
 ### [3.3.83] - 2026-12-07
 - feat(geschirr): enable TTS voice announcement for monthly care reminder (geschirr.js)
 
