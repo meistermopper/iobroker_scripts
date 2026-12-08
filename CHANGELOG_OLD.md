@@ -4,6 +4,9 @@ This archive contains older changelog entries for the ioBroker Script Collection
 
 ---
 
+### [3.3.79] - 2026-12-05
+- chore(geschirr): lower PowerDisk replacement warning threshold to 5% (geschirr.js)
+
 ### [3.3.78] - 2026-12-05
 - feat(sauna): trigger sauna light, radio and random TTS announcement at 60°C (session_master.js)
 

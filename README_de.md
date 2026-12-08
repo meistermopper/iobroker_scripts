@@ -11,7 +11,7 @@
 ![Language - JavaScript](https://img.shields.io/badge/Language-JavaScript-F7DF1E?logo=javascript&logoColor=black&style=flat-square)
 ![Linter - Biome](https://img.shields.io/badge/Linter-Biome-60A5FA?logo=biome&logoColor=white&style=flat-square)
 ![Editor](https://img.shields.io/badge/Editor-Antigravity%20IDE-blueviolet?style=flat-square)
-![Version](https://img.shields.io/badge/Version-3.3.83-success?style=flat-square)
+![Version](https://img.shields.io/badge/Version-3.3.84-success?style=flat-square)
 
 Dieses Repository enthält meine persönliche Sammlung von Automatisierungsskripten für ioBroker. Diese Skripte steuern verschiedene Aspekte meines Smart Homes, von der Energieoptimierung bis hin zur raumspezifischen Steuerung.
 
@@ -105,6 +105,9 @@ Die Skriptverwaltung ist aufgeteilt zwischen Entwicklung (Antigravity IDE) und L
 
 ## 📝 Changelog
 
+### [3.3.84] - 2026-12-08
+- fix(weihnachtszeit): update Christmas scriptEnabled IDs and add existsState guard (weihnachtszeit.js)
+
 ### [3.3.83] - 2026-12-07
 - feat(geschirr): enable TTS voice announcement for monthly care reminder (geschirr.js)
 
@@ -116,8 +119,5 @@ Die Skriptverwaltung ist aufgeteilt zwischen Entwicklung (Antigravity IDE) und L
 
 ### [3.3.80] - 2026-12-07
 - chore(sauna): add HEOS preset 11 (1000 Jazz Hits) and set as preferred sender (radio.js, session_master.js)
-
-### [3.3.79] - 2026-12-05
-- chore(geschirr): lower PowerDisk replacement warning threshold to 5% (geschirr.js)
 
 Ältere Einträge finden sich im [Changelog-Archiv](CHANGELOG_OLD.md).
