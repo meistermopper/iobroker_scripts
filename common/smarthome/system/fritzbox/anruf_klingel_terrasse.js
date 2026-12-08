@@ -38,8 +38,11 @@ const ID_LAMP_KOMMODE_COMMAND = "hue.0.Kommode.command";
 
 // IP-Video-Türklingel Snapshot-Konfiguration (Alphatech)
 const DOORBELL_SNAPSHOT_URL = "http://192.168.178.160/video.jpg";
-const SNAPSHOT_DIR = "/opt/iobroker/iobroker-data/files/vis.0/projektx/klingel";
+const SNAPSHOT_VIS_ADAPTER = "vis.0";
+const SNAPSHOT_VIS_SUBDIR = "projektx/klingel";
+const SNAPSHOT_FS_DIR = `/opt/iobroker/iobroker-data/files/${SNAPSHOT_VIS_ADAPTER}/${SNAPSHOT_VIS_SUBDIR}`;
 const SNAPSHOT_LATEST_FILE = "latest.jpg";
+const SNAPSHOT_TEMP_PATH = "/tmp/klingel_snapshot.jpg"; // Writable temp path for telegram.0 photo send
 const SNAPSHOT_DELAY_MS = 500; // Delay before fetching JPEG after doorbell detection
 const SNAPSHOT_HTTP_TIMEOUT_MS = 5000; // HTTP GET timeout in ms
 const SNAPSHOT_RETENTION_DAYS = 30; // Delete archived snapshots older than 30 days
@@ -80,10 +83,10 @@ function triggerVisualAlert() {
   };
 
   const oldKommode = {
-    on: getState("hue.0.Kommode.on")?.val,
-    level: getState("hue.0.Kommode.level")?.val,
-    ct: getState("hue.0.Kommode.ct")?.val,
-    xy: getState("hue.0.Kommode.xy")?.val,
+    on: existsState("hue.0.Kommode.on") ? getState("hue.0.Kommode.on")?.val : undefined,
+    level: existsState("hue.0.Kommode.level") ? getState("hue.0.Kommode.level")?.val : undefined,
+    ct: existsState("hue.0.Kommode.ct") ? getState("hue.0.Kommode.ct")?.val : undefined,
+    xy: existsState("hue.0.Kommode.xy") ? getState("hue.0.Kommode.xy")?.val : undefined,
   };
 
   // CIE xy-Koordinaten für reines, grelles Blau
@@ -188,21 +191,53 @@ function fetchSnapshotBuffer(url, timeoutMs) {
 }
 
 /**
- * Removes archived doorbell snapshots (`klingel_*.jpg`) older than SNAPSHOT_RETENTION_DAYS.
+ * Promise wrapper around ioBroker's native writeFile() (required for writing into iobroker-data/files).
+ * @param {string} adapter Target adapter namespace (e.g. "vis.0")
+ * @param {string} filePath Relative path inside adapter file storage
+ * @param {Buffer} data Binary file content
+ * @returns {Promise<void>}
+ */
+function writeVisFileAsync(adapter, filePath, data) {
+  return new Promise((resolve, reject) => {
+    writeFile(adapter, filePath, data, (err) => {
+      if (err) reject(err);
+      else resolve();
+    });
+  });
+}
+
+/**
+ * Promise wrapper around ioBroker's native delFile() for removing archived snapshots.
+ * @param {string} adapter Target adapter namespace (e.g. "vis.0")
+ * @param {string} filePath Relative path inside adapter file storage
+ * @returns {Promise<void>}
+ */
+function delVisFileAsync(adapter, filePath) {
+  return new Promise((resolve, reject) => {
+    delFile(adapter, filePath, (err) => {
+      if (err) reject(err);
+      else resolve();
+    });
+  });
+}
+
+/**
+ * Removes archived doorbell snapshots (`klingel_*.jpg`) older than SNAPSHOT_RETENTION_DAYS
+ * using ioBroker's native delFile() API.
  */
 async function cleanupOldSnapshots() {
   try {
-    const entries = await fs.promises.readdir(SNAPSHOT_DIR);
+    const entries = await fs.promises.readdir(SNAPSHOT_FS_DIR);
     const cutoffMs = Date.now() - SNAPSHOT_RETENTION_DAYS * 24 * 60 * 60 * 1000;
     let deletedCount = 0;
 
     for (const fileName of entries) {
       if (!fileName.startsWith("klingel_") || !fileName.endsWith(".jpg")) continue;
-      const fullPath = path.join(SNAPSHOT_DIR, fileName);
+      const fullPath = path.join(SNAPSHOT_FS_DIR, fileName);
       try {
         const stat = await fs.promises.stat(fullPath);
         if (stat.mtimeMs < cutoffMs) {
-          await fs.promises.unlink(fullPath);
+          await delVisFileAsync(SNAPSHOT_VIS_ADAPTER, `${SNAPSHOT_VIS_SUBDIR}/${fileName}`);
           deletedCount++;
         }
       } catch (fileErr) {
@@ -223,8 +258,9 @@ async function cleanupOldSnapshots() {
 }
 
 /**
- * Captures a JPEG snapshot from the Alphatech doorbell, archives it with a timestamp,
- * updates `latest.jpg` for VIS, sends the photo via Telegram, and rotates old files.
+ * Captures a JPEG snapshot from the Alphatech doorbell, archives it with a timestamp
+ * via ioBroker's writeFile(), updates `latest.jpg` for VIS, sends the photo via Telegram,
+ * and rotates old files.
  */
 async function captureAndSendDoorbellSnapshot() {
   if (isCapturingSnapshot) {
@@ -241,8 +277,6 @@ async function captureAndSendDoorbellSnapshot() {
       throw new Error(`Invalid JPEG payload received (${imageBuffer.length} bytes)`);
     }
 
-    await fs.promises.mkdir(SNAPSHOT_DIR, { recursive: true });
-
     const now = new Date();
     const pad = (n) => String(n).padStart(2, "0");
     const fileStamp =
@@ -252,19 +286,23 @@ async function captureAndSendDoorbellSnapshot() {
       `${pad(now.getDate())}.${pad(now.getMonth() + 1)}.${now.getFullYear()} ` +
       `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
 
-    const archivePath = path.join(SNAPSHOT_DIR, `klingel_${fileStamp}.jpg`);
-    const latestPath = path.join(SNAPSHOT_DIR, SNAPSHOT_LATEST_FILE);
+    const visArchiveRelPath = `${SNAPSHOT_VIS_SUBDIR}/klingel_${fileStamp}.jpg`;
+    const visLatestRelPath = `${SNAPSHOT_VIS_SUBDIR}/${SNAPSHOT_LATEST_FILE}`;
 
-    await fs.promises.writeFile(archivePath, imageBuffer);
-    await fs.promises.writeFile(latestPath, imageBuffer);
+    // Save archived snapshot and latest.jpg into vis.0 storage via ioBroker native writeFile()
+    await writeVisFileAsync(SNAPSHOT_VIS_ADAPTER, visArchiveRelPath, imageBuffer);
+    await writeVisFileAsync(SNAPSHOT_VIS_ADAPTER, visLatestRelPath, imageBuffer);
+
+    // Write temp copy to /tmp for telegram.0 file attachment
+    await fs.promises.writeFile(SNAPSHOT_TEMP_PATH, imageBuffer);
 
     console.log(
-      `[Terrassen-Klingel] Doorbell snapshot saved (${imageBuffer.length} bytes): ${archivePath}`,
+      `[Terrassen-Klingel] Doorbell snapshot saved (${imageBuffer.length} bytes): ${SNAPSHOT_VIS_ADAPTER}/${visArchiveRelPath}`,
     );
 
     // Send captured photo via Telegram adapter
     sendTo(TELEGRAM_INSTANCE, "send", {
-      text: archivePath,
+      text: SNAPSHOT_TEMP_PATH,
       caption: `🚪 Es klingelt an der Haustür (${displayTime})`,
     });
 
