@@ -4,6 +4,9 @@ This archive contains older changelog entries for the ioBroker Script Collection
 
 ---
 
+### [3.3.85] - 2026-12-08
+- chore(wohnzimmer): add HEOS preset 11 (1000 Jazz Hits) to radio_heos (radio_heos.js)
+
 ### [3.3.84] - 2026-12-08
 - fix(weihnachtszeit): update Christmas scriptEnabled IDs and add existsState guard (weihnachtszeit.js)
 

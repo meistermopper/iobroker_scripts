@@ -69,8 +69,9 @@ const IDS = {
 // --- PARAMETER ---
 const PV_START_LIMIT = 4600; // Startgrenze (Sonne muss > 4.6kW + Puffer liefern)
 const PV_STOP_LIMIT = 4000; // Stoppgrenze (Ladevorgang pausieren, wenn Überschuss sinkt)
-const CHARGE_LIMIT_NORMAL_A = 6; // Standard OCPP chargeLimit (6A / ~4.1 kW)
-const CHARGE_LIMIT_FAST_A = 16; // Fast-charge OCPP chargeLimit (16A / ~11 kW)
+const CHARGE_LIMIT_NORMAL_A = 6; // Standard OCPP chargeLimit (6A / ~4.05 kW)
+const CHARGE_LIMIT_FAST_A = 16; // Fast-charge OCPP chargeLimit (16A / ~10.8 kW)
+const GRID_VOLTAGE_EFFECTIVE_V = 225; // Effective phase voltage under load for realistic power estimation
 const CAR_CAPACITY_KWH = 81.4;
 const RANGE_SUMMER = 550;
 const RANGE_WINTER = 450;
@@ -92,6 +93,9 @@ const SOFT_RESET_WAIT_MS = 100000;
 
 let startZeitLaden = null; // Merker für Statistik
 let sessionWasFast = false; // Merker für 16A-Schnellladung während der laufenden Session
+let sessionEnergyAccumulatedKWh = 0; // Accumulated session energy across on-the-fly current changes
+let lastSegmentStartMs = null; // Start timestamp of the current amperage segment
+let lastSegmentPowerW = 0; // Power (W) of the current amperage segment
 let originalMinSoc = null; // Merker für Min-SoC bei manuellem Laden
 let previousAutoState = null; // Merker für Status von autoladen vor Schnellladen
 let stopTimer = null; // Timer zur Entprellung von kurzen Lade-Unterbrechungen
@@ -177,7 +181,7 @@ async function initLadeSystem() {
 
   try {
     // Laufende Prozesse nach Skript-Neustart wiederherstellen
-    if (getState(IDS.wbTrans)?.val === true) {
+    if (getState(IDS.wbTrans)?.val === true || getState(IDS.wbStat)?.val === "Charging") {
       startZeitLaden = getState(IDS.u_startTs)?.val || Date.now();
       const savedSoc = getState(IDS.u_origSoc)?.val;
       originalMinSoc = savedSoc !== null && savedSoc !== 0 ? savedSoc : null;
@@ -188,8 +192,16 @@ async function initLadeSystem() {
         getState(IDS.u_fastCharge)?.val === true ||
         Number(getState(IDS.wbLimit)?.val) >= CHARGE_LIMIT_FAST_A;
       if (getState(IDS.wbStat)?.val === "Charging") {
-        setState(IDS.u_power, getCurrentChargePowerW(), true);
+        const powerW = getCurrentChargePowerW();
+        setState(IDS.u_power, powerW, true);
+        lastSegmentStartMs = Date.now();
+        lastSegmentPowerW = powerW;
+      } else {
+        setState(IDS.u_power, 0, true);
       }
+    } else {
+      // Ensure stale power display is reset to 0 when not charging on startup
+      setState(IDS.u_power, 0, true);
     }
     updateChargeModeStatus();
 
@@ -445,12 +457,32 @@ function updateChargeModeStatus() {
 
 /**
  * Calculates current charging power dynamically based on configured wallbox chargeLimit (Ampere).
- * Fallback to 6A (~4140W) if unset.
+ * Uses GRID_VOLTAGE_EFFECTIVE_V (225V) for realistic 3-phase power under load. Fallback to 6A if unset.
  * @returns {number} Charging power in Watts.
  */
 function getCurrentChargePowerW() {
   const amps = Number(getState(IDS.wbLimit)?.val) || CHARGE_LIMIT_NORMAL_A;
-  return Math.round(amps * 230 * 3);
+  return Math.round(amps * GRID_VOLTAGE_EFFECTIVE_V * 3);
+}
+
+/**
+ * Flushes the elapsed energy of the current amperage segment into sessionEnergyAccumulatedKWh
+ * and optionally starts a new segment with the updated power.
+ * @param {boolean} startNextSegment True while charging continues, false when stopping
+ */
+function flushSessionEnergySegment(startNextSegment = false) {
+  const now = Date.now();
+  if (lastSegmentStartMs !== null && lastSegmentPowerW > 0 && now > lastSegmentStartMs) {
+    const elapsedHours = (now - lastSegmentStartMs) / 3600000;
+    sessionEnergyAccumulatedKWh += elapsedHours * (lastSegmentPowerW / 1000);
+  }
+  if (startNextSegment) {
+    lastSegmentStartMs = now;
+    lastSegmentPowerW = getCurrentChargePowerW();
+  } else {
+    lastSegmentStartMs = null;
+    lastSegmentPowerW = 0;
+  }
 }
 
 /**
@@ -677,12 +709,13 @@ async function forceStopCharging() {
     }
     setState(IDS.u_power, 0, true);
     if (startZeitLaden) {
-      const wasFast =
-        sessionWasFast ||
-        getState(IDS.u_fastCharge)?.val === true ||
-        Number(getState(IDS.wbLimit)?.val) >= CHARGE_LIMIT_FAST_A;
-      const sessionPowerW = wasFast ? Math.round(16 * 230 * 3) : getCurrentChargePowerW();
-      const stats = updateChargeStatistics(Date.now() - startZeitLaden, sessionPowerW);
+      flushSessionEnergySegment(false);
+      const sessionPowerW = getCurrentChargePowerW();
+      const stats = updateChargeStatistics(
+        Date.now() - startZeitLaden,
+        sessionPowerW,
+        sessionEnergyAccumulatedKWh > 0 ? sessionEnergyAccumulatedKWh : undefined,
+      );
       setState(IDS.u_timeDay, stats.totalMinToday, true);
       setState(IDS.u_energyDay, stats.totalEnergyToday, true);
       ev3Notify(
@@ -691,6 +724,7 @@ async function forceStopCharging() {
       );
       startZeitLaden = null;
       sessionWasFast = false;
+      sessionEnergyAccumulatedKWh = 0;
       setState(IDS.u_startTs, 0, true);
     }
     const isPausedBySauna = getState(IDS.u_pausedBySauna)?.val === true;
@@ -944,16 +978,20 @@ on({ id: IDS.wbTrans, change: "ne" }, (obj) => {
  * Erfasst die Ladedauer und berechnet Ladeenergie und hinzugewonnene Reichweite.
  * @param {number} sessionDurationMs Dauer der aktuellen Ladesitzung in Millisekunden
  * @param {number} [chargePowerW] Optionale Ladeleistung der Sitzung in Watt (Fallback auf dynamisches Limit)
+ * @param {number} [precomputedEnergyKWh] Optional pre-accumulated session energy in kWh (accurate across on-the-fly current changes)
  * @returns {object} Statistische Werte (totalMinToday, totalEnergyToday, formattedTime, kmToday, spokenTime)
  */
-function updateChargeStatistics(sessionDurationMs, chargePowerW) {
+function updateChargeStatistics(sessionDurationMs, chargePowerW, precomputedEnergyKWh) {
   const dauerMin = Math.max(1, Math.round(sessionDurationMs / 60000)); // Mindestens 1 Minute zählen
   const currentTotalMin = getState(IDS.u_timeDay)?.val || 0;
   const totalMinToday = currentTotalMin + dauerMin;
 
   // Energie und Reichweite anhand der tatsächlichen Ladeleistung dieser Sitzung berechnen
   const currentPowerW = chargePowerW || getCurrentChargePowerW();
-  const sessionEnergyKWh = (dauerMin / 60) * (currentPowerW / 1000);
+  const sessionEnergyKWh =
+    typeof precomputedEnergyKWh === "number" && precomputedEnergyKWh > 0
+      ? precomputedEnergyKWh
+      : (dauerMin / 60) * (currentPowerW / 1000);
   const currentTotalEnergy = Number(getState(IDS.u_energyDay)?.val) || 0;
   const totalEnergyToday = currentTotalEnergy + sessionEnergyKWh;
 
@@ -986,6 +1024,11 @@ on({ id: IDS.wbStat, change: "ne" }, (obj) => {
     if (stopTimer) {
       clearTimeout(stopTimer);
       stopTimer = null;
+      const resumedPowerW = getCurrentChargePowerW();
+      setState(IDS.u_power, resumedPowerW, true);
+      lastSegmentStartMs = Date.now();
+      lastSegmentPowerW = resumedPowerW;
+      updateChargeModeStatus();
       console.log("[EV3 Master] Short interruption ended, resuming charge");
       return;
     }
@@ -993,6 +1036,7 @@ on({ id: IDS.wbStat, change: "ne" }, (obj) => {
     // Startzeitpunkt merken, sofern noch nicht gesetzt (für die tägliche Statistik)
     if (!startZeitLaden) {
       startZeitLaden = Date.now();
+      sessionEnergyAccumulatedKWh = 0;
       sessionWasFast =
         getState(IDS.u_fastCharge)?.val === true ||
         Number(getState(IDS.wbLimit)?.val) >= CHARGE_LIMIT_FAST_A;
@@ -1014,7 +1058,10 @@ on({ id: IDS.wbStat, change: "ne" }, (obj) => {
     }
 
     // Dynamische Leistungsanzeige in Abhängigkeit des Wallbox-Limits
-    setState(IDS.u_power, getCurrentChargePowerW(), true);
+    const activePowerW = getCurrentChargePowerW();
+    setState(IDS.u_power, activePowerW, true);
+    lastSegmentStartMs = Date.now();
+    lastSegmentPowerW = activePowerW;
     updateChargeModeStatus();
 
     // BATTERIESCHUTZ bei manuellem Laden oder Schnellladen:
@@ -1039,6 +1086,7 @@ on({ id: IDS.wbStat, change: "ne" }, (obj) => {
     startZeitLaden &&
     (status === "Finishing" ||
       status === "Available" ||
+      status === "Preparing" ||
       status === "SuspendedEV" ||
       status === "SuspendedEVSE")
   ) {
@@ -1048,6 +1096,9 @@ on({ id: IDS.wbStat, change: "ne" }, (obj) => {
       );
       return;
     }
+    // Immediately flush current energy segment and reset live power display to 0
+    flushSessionEnergySegment(false);
+    setState(IDS.u_power, 0, true);
     if (startRefreshTimer) {
       clearTimeout(startRefreshTimer);
       startRefreshTimer = null;
@@ -1075,10 +1126,14 @@ on({ id: IDS.wbStat, change: "ne" }, (obj) => {
         sessionWasFast ||
         getState(IDS.u_fastCharge)?.val === true ||
         Number(getState(IDS.wbLimit)?.val) >= CHARGE_LIMIT_FAST_A;
-      const sessionPowerW = wasFast ? Math.round(16 * 230 * 3) : getCurrentChargePowerW();
+      const sessionPowerW = getCurrentChargePowerW();
 
       // 3. Ladestatistik berechnen (Dauer in Min, geladene kWh und hinzugewonnene Kilometer je nach Jahreszeit)
-      const stats = updateChargeStatistics(Date.now() - startZeitLaden, sessionPowerW);
+      const stats = updateChargeStatistics(
+        Date.now() - startZeitLaden,
+        sessionPowerW,
+        sessionEnergyAccumulatedKWh > 0 ? sessionEnergyAccumulatedKWh : undefined,
+      );
       setState(IDS.u_timeDay, stats.totalMinToday, true);
       setState(IDS.u_energyDay, stats.totalEnergyToday, true);
 
@@ -1105,6 +1160,7 @@ on({ id: IDS.wbStat, change: "ne" }, (obj) => {
       // 5. Ladevariablen zurücksetzen & Ladevorgang sauber abschließen
       startZeitLaden = null;
       sessionWasFast = false;
+      sessionEnergyAccumulatedKWh = 0;
       setState(IDS.u_startTs, 0, true);
       setState(IDS.u_power, 0, true);
 
@@ -1390,13 +1446,15 @@ on({ id: IDS.u_fastCharge, change: "ne" }, async (obj) => {
     }
 
     ev3Notify("🛑 Schnellladen beendet. Wallbox auf Standard 6A zurückgestellt.");
+    setState(IDS.u_power, 0, true);
     updateChargeModeStatus();
   }
 });
 
-// Sofortige Anpassung der Ladeleistungsanzeige bei Änderung des Limits während der Ladung
+// Sofortige Anpassung der Ladeleistungsanzeige & Energie-Segmentierung bei Änderung des Limits während der Ladung
 on({ id: IDS.wbLimit, change: "ne" }, () => {
   if (getState(IDS.wbStat)?.val === "Charging") {
+    flushSessionEnergySegment(true);
     setState(IDS.u_power, getCurrentChargePowerW(), true);
   }
   updateChargeModeStatus();
