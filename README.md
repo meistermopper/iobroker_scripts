@@ -8,7 +8,7 @@
 ![Language - JavaScript](https://img.shields.io/badge/Language-JavaScript-F7DF1E?logo=javascript&logoColor=black&style=flat-square)
 ![Linter - Biome](https://img.shields.io/badge/Linter-Biome-60A5FA?logo=biome&logoColor=white&style=flat-square)
 ![Editor](https://img.shields.io/badge/Editor-Antigravity%20IDE-blueviolet?style=flat-square)
-![Version](https://img.shields.io/badge/Version-3.3.90-success?style=flat-square)
+![Version](https://img.shields.io/badge/Version-3.3.91-success?style=flat-square)
 
 This repository contains my personal collection of automation scripts for ioBroker. These scripts control various aspects of my smart home, from energy optimization to room-specific controls.
 
@@ -102,6 +102,9 @@ Script management is separated between development (Antigravity IDE) and runtime
 
 ## 📝 Changelog
 
+### [3.3.91] - 2026-12-11
+- feat(harmony): add local Google Assistant voice control scripts for Harmony Hub and Samsung Tizen (harmony-sprachsteuerung.js, samsung-tizen-sprachsteuerung.js)
+
 ### [3.3.90] - 2026-12-09
 - fix(charge-master): sync Ladeleistung immediately and accumulate energy across live limit changes (charge_master.js)
 
@@ -113,8 +116,5 @@ Script management is separated between development (Antigravity IDE) and runtime
 
 ### [3.3.87] - 2026-12-08
 - feat(doorbell): archive Alphatech JPEG snapshot with 30-day rotation and Telegram photo (anruf_klingel_terrasse.js)
-
-### [3.3.86] - 2026-12-08
-- refactor(denon): migrate datapoint IDs to ioBroker.denon v2.0 schema (radio.js, denon_surr_manager.js, marantz_laeuft.js, radio_heos.js)
 
 Older entries can be found in the [Changelog Archive](CHANGELOG_OLD.md).
