@@ -4,6 +4,9 @@ This archive contains older changelog entries for the ioBroker Script Collection
 
 ---
 
+### [3.3.88] - 2026-12-08
+- fix(doorbell): use ioBroker native writeFile/delFile for vis.0 snapshot storage (anruf_klingel_terrasse.js)
+
 ### [3.3.87] - 2026-12-08
 - feat(doorbell): archive Alphatech JPEG snapshot with 30-day rotation and Telegram photo (anruf_klingel_terrasse.js)
 
