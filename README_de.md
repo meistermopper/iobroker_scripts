@@ -11,7 +11,7 @@
 ![Language - JavaScript](https://img.shields.io/badge/Language-JavaScript-F7DF1E?logo=javascript&logoColor=black&style=flat-square)
 ![Linter - Biome](https://img.shields.io/badge/Linter-Biome-60A5FA?logo=biome&logoColor=white&style=flat-square)
 ![Editor](https://img.shields.io/badge/Editor-Antigravity%20IDE-blueviolet?style=flat-square)
-![Version](https://img.shields.io/badge/Version-3.3.91-success?style=flat-square)
+![Version](https://img.shields.io/badge/Version-3.3.92-success?style=flat-square)
 
 Dieses Repository enthält meine persönliche Sammlung von Automatisierungsskripten für ioBroker. Diese Skripte steuern verschiedene Aspekte meines Smart Homes, von der Energieoptimierung bis hin zur raumspezifischen Steuerung.
 
@@ -105,6 +105,9 @@ Die Skriptverwaltung ist aufgeteilt zwischen Entwicklung (Antigravity IDE) und L
 
 ## 📝 Changelog
 
+### [3.3.92] - 2026-12-11
+- feat(harmony): add local Denon/Marantz voice control script with max volume cap (denon-sprachsteuerung.js)
+
 ### [3.3.91] - 2026-12-11
 - feat(harmony): add local Google Assistant voice control scripts for Harmony Hub and Samsung Tizen (harmony-sprachsteuerung.js, samsung-tizen-sprachsteuerung.js)
 
@@ -116,8 +119,5 @@ Die Skriptverwaltung ist aufgeteilt zwischen Entwicklung (Antigravity IDE) und L
 
 ### [3.3.88] - 2026-12-08
 - fix(doorbell): use ioBroker native writeFile/delFile for vis.0 snapshot storage (anruf_klingel_terrasse.js)
-
-### [3.3.87] - 2026-12-08
-- feat(doorbell): archive Alphatech JPEG snapshot with 30-day rotation and Telegram photo (anruf_klingel_terrasse.js)
 
 Ältere Einträge finden sich im [Changelog-Archiv](CHANGELOG_OLD.md).

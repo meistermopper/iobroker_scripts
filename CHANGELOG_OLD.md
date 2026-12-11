@@ -4,6 +4,9 @@ This archive contains older changelog entries for the ioBroker Script Collection
 
 ---
 
+### [3.3.87] - 2026-12-08
+- feat(doorbell): archive Alphatech JPEG snapshot with 30-day rotation and Telegram photo (anruf_klingel_terrasse.js)
+
 ### [3.3.86] - 2026-12-08
 - refactor(denon): migrate datapoint IDs to ioBroker.denon v2.0 schema (radio.js, denon_surr_manager.js, marantz_laeuft.js, radio_heos.js)
 
