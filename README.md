@@ -8,7 +8,7 @@
 ![Language - JavaScript](https://img.shields.io/badge/Language-JavaScript-F7DF1E?logo=javascript&logoColor=black&style=flat-square)
 ![Linter - Biome](https://img.shields.io/badge/Linter-Biome-60A5FA?logo=biome&logoColor=white&style=flat-square)
 ![Editor](https://img.shields.io/badge/Editor-Antigravity%20IDE-blueviolet?style=flat-square)
-![Version](https://img.shields.io/badge/Version-4.0.1-success?style=flat-square)
+![Version](https://img.shields.io/badge/Version-4.0.2-success?style=flat-square)
 
 This repository contains my personal collection of automation scripts for ioBroker. These scripts control various aspects of my smart home, from energy optimization to room-specific controls.
 
@@ -106,6 +106,9 @@ Script management is separated between development (Antigravity IDE) and runtime
 
 ## 📝 Changelog
 
+### [4.0.2] - 2026-12-12
+- feat(wohnzimmer): generate Google Assistant voice triggers for all 9 HEOS stations (radio_heos.js)
+
 ### [4.0.1] - 2026-12-12
 - feat(wohnzimmer): add Google Assistant voice trigger for 1000 Jazz Hits (HEOS) (radio_heos.js)
 
@@ -121,8 +124,5 @@ Script management is separated between development (Antigravity IDE) and runtime
 
 ### [3.3.95] - 2026-12-12
 - refactor(wohnzimmer): move voice control scripts and remove unused denon script (denon-sprachsteuerung.js, harmony-sprachsteuerung.js, samsung-tizen-sprachsteuerung.js, harmony-sprachsteuerung.js, samsung-tizen-sprachsteuerung.js)
-
-### [3.3.94] - 2026-12-12
-- fix(harmony): use discrete KEY_POWERON and KEY_POWEROFF without powerOn guard (samsung-tizen-sprachsteuerung.js)
 
 Older entries can be found in the [Changelog Archive](CHANGELOG_OLD.md).

@@ -5,12 +5,12 @@
 
 // --- KONFIGURATION ---
 const ID_SENDER_TRIGGER = "0_userdata.0.heos.Wohnzimmer.sender";
-const ID_SPEECH_JAZZHITS = "0_userdata.0.heos.station_speech.jazzhits";
+const SPEECH_PREFIX = "0_userdata.0.heos.station_speech";
 const ID_DENON_POWER = "denon.0.main.power";
 const ID_HEOS_COMMAND = "heos.0.players.217493250.command";
 const ID_RADIO_STATUS = "0_userdata.0.heos.Wohnzimmer.radio_status";
 
-let speechResetTimer = null;
+const speechResetTimers = new Map();
 
 // Zentrale Sender-Liste (Hier kannst du einfach neue Sender hinzufügen)
 const RADIO_CONFIG = {
@@ -67,51 +67,65 @@ on({ id: ID_SENDER_TRIGGER, change: "any" }, async (obj) => {
   sendGlobalNotify(notifyMsg, "Radio", 1);
 });
 
-// --- VOICE CONTROL TRIGGER (1000 JAZZ HITS) ---
+// --- VOICE CONTROL TRIGGERS (ALL CONFIGURED HEOS STATIONS) ---
 
 /**
- * Creates the Google Assistant (iot.0) switch state for "1000 Jazz Hits"
- * and forwards `true` commands to `ID_SENDER_TRIGGER = "jazzhits"`.
+ * Creates a Google Assistant (iot.0) momentary switch state under
+ * `0_userdata.0.heos.station_speech.<key>` for every station in `RADIO_CONFIG`
+ * and forwards `true` commands to `ID_SENDER_TRIGGER`.
  */
-async function initSpeechTrigger() {
+async function initSpeechTriggers() {
   try {
-    await createStateAsync(ID_SPEECH_JAZZHITS, false, false, {
-      name: "Sprachsteuerung Radio: 1000 Jazz Hits",
-      desc: "Taster für Google Assistant (iot.0) zum Starten von 1000 Jazz Hits (HEOS Preset 11)",
-      type: "boolean",
-      role: "switch",
-      read: true,
-      write: true,
-      def: false,
-    });
+    for (const [stationKey, config] of Object.entries(RADIO_CONFIG)) {
+      const speechStateId = `${SPEECH_PREFIX}.${stationKey}`;
 
-    on({ id: ID_SPEECH_JAZZHITS, ack: false, val: true }, () => {
-      try {
-        console.log("[Radio] Voice command received: starting 1000 Jazz Hits (jazzhits).");
-        setState(ID_SENDER_TRIGGER, "jazzhits", false);
+      await createStateAsync(speechStateId, false, false, {
+        name: `Sprachsteuerung Radio: ${config.name}`,
+        desc: `Taster für Google Assistant (iot.0) zum Starten von ${config.name} (HEOS Preset ${config.preset})`,
+        type: "boolean",
+        role: "switch",
+        read: true,
+        write: true,
+        def: false,
+      });
 
-        if (speechResetTimer) clearTimeout(speechResetTimer);
-        speechResetTimer = setTimeout(() => {
-          speechResetTimer = null;
-          if (existsState(ID_SPEECH_JAZZHITS)) {
-            setState(ID_SPEECH_JAZZHITS, false, true);
+      on({ id: speechStateId, ack: false, val: true }, () => {
+        try {
+          console.log(
+            `[Radio] Voice command received: starting ${config.name} (${stationKey}, preset ${config.preset}).`,
+          );
+          setState(ID_SENDER_TRIGGER, stationKey, false);
+
+          if (speechResetTimers.has(speechStateId)) {
+            clearTimeout(speechResetTimers.get(speechStateId));
           }
-        }, 500);
-      } catch (err) {
-        console.error(`[Radio] Error in jazzhits voice trigger: ${err}`);
-      }
-    });
+          const timer = setTimeout(() => {
+            speechResetTimers.delete(speechStateId);
+            if (existsState(speechStateId)) {
+              setState(speechStateId, false, true);
+            }
+          }, 500);
+          speechResetTimers.set(speechStateId, timer);
+        } catch (err) {
+          console.error(`[Radio] Error in voice trigger for "${stationKey}": ${err}`);
+        }
+      });
+    }
+
+    console.log(
+      `[Radio] Voice triggers initialized for ${Object.keys(RADIO_CONFIG).length} HEOS stations.`,
+    );
   } catch (err) {
-    console.error(`[Radio] Failed to initialize jazzhits voice trigger: ${err}`);
+    console.error(`[Radio] Failed to initialize station voice triggers: ${err}`);
   }
 }
 
 onStop((callback) => {
-  if (speechResetTimer) {
-    clearTimeout(speechResetTimer);
-    speechResetTimer = null;
+  for (const timer of speechResetTimers.values()) {
+    clearTimeout(timer);
   }
+  speechResetTimers.clear();
   callback();
 }, 1000);
 
-initSpeechTrigger();
+initSpeechTriggers();
