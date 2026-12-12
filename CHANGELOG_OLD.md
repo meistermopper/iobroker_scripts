@@ -4,6 +4,12 @@ This archive contains older changelog entries for the ioBroker Script Collection
 
 ---
 
+### [3.3.93] - 2026-12-11
+- fix(harmony): control Samsung Tizen TV via KEY_POWER and KEY_POWEROFF (samsung-tizen-sprachsteuerung.js)
+
+### [3.3.92] - 2026-12-11
+- feat(harmony): add local Denon/Marantz voice control script with max volume cap (denon-sprachsteuerung.js)
+
 ### [3.3.91] - 2026-12-11
 - feat(harmony): add local Google Assistant voice control scripts for Harmony Hub and Samsung Tizen (harmony-sprachsteuerung.js, samsung-tizen-sprachsteuerung.js)
 

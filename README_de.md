@@ -11,7 +11,7 @@
 ![Language - JavaScript](https://img.shields.io/badge/Language-JavaScript-F7DF1E?logo=javascript&logoColor=black&style=flat-square)
 ![Linter - Biome](https://img.shields.io/badge/Linter-Biome-60A5FA?logo=biome&logoColor=white&style=flat-square)
 ![Editor](https://img.shields.io/badge/Editor-Antigravity%20IDE-blueviolet?style=flat-square)
-![Version](https://img.shields.io/badge/Version-4.0.0-success?style=flat-square)
+![Version](https://img.shields.io/badge/Version-4.0.1-success?style=flat-square)
 
 Dieses Repository enthält meine persönliche Sammlung von Automatisierungsskripten für ioBroker. Diese Skripte steuern verschiedene Aspekte meines Smart Homes, von der Energieoptimierung bis hin zur raumspezifischen Steuerung.
 
@@ -109,6 +109,9 @@ Die Skriptverwaltung ist aufgeteilt zwischen Entwicklung (Antigravity IDE) und L
 
 ## 📝 Changelog
 
+### [4.0.1] - 2026-12-12
+- feat(wohnzimmer): add Google Assistant voice trigger for 1000 Jazz Hits (HEOS) (radio_heos.js)
+
 ### [4.0.0] - 2026-12-12 (Major Release: Lokale Medien- & Sprachsteuerung)
 - **Cloud-freie Harmony-Sprachsteuerung (`harmony-sprachsteuerung.js`)**: Logitech Harmony Cloud komplett durch lokale XMPP-Steuerung über `harmony.0` & `iot.0` (`Outlet / OnOff`) für alle 6 Wohnzimmer-Aktivitäten ersetzt (inkl. Hub-Busy-Retry und Entprellung).
 - **Samsung Tizen TV Sprachsteuerung (`samsung-tizen-sprachsteuerung.js`)**: SmartThings durch lokale, diskrete `KEY_POWERON`-/`KEY_POWEROFF`-Steuerung über `samsung_tizen.0` ersetzt.
@@ -124,11 +127,5 @@ Die Skriptverwaltung ist aufgeteilt zwischen Entwicklung (Antigravity IDE) und L
 
 ### [3.3.94] - 2026-12-12
 - fix(harmony): use discrete KEY_POWERON and KEY_POWEROFF without powerOn guard (samsung-tizen-sprachsteuerung.js)
-
-### [3.3.93] - 2026-12-11
-- fix(harmony): control Samsung Tizen TV via KEY_POWER and KEY_POWEROFF (samsung-tizen-sprachsteuerung.js)
-
-### [3.3.92] - 2026-12-11
-- feat(harmony): add local Denon/Marantz voice control script with max volume cap (denon-sprachsteuerung.js)
 
 Ältere Einträge finden sich im [Changelog-Archiv](CHANGELOG_OLD.md).

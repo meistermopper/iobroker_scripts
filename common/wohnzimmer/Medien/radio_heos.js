@@ -5,9 +5,12 @@
 
 // --- KONFIGURATION ---
 const ID_SENDER_TRIGGER = "0_userdata.0.heos.Wohnzimmer.sender";
+const ID_SPEECH_JAZZHITS = "0_userdata.0.heos.station_speech.jazzhits";
 const ID_DENON_POWER = "denon.0.main.power";
 const ID_HEOS_COMMAND = "heos.0.players.217493250.command";
 const ID_RADIO_STATUS = "0_userdata.0.heos.Wohnzimmer.radio_status";
+
+let speechResetTimer = null;
 
 // Zentrale Sender-Liste (Hier kannst du einfach neue Sender hinzufügen)
 const RADIO_CONFIG = {
@@ -63,3 +66,52 @@ on({ id: ID_SENDER_TRIGGER, change: "any" }, async (obj) => {
   const notifyMsg = `+++ Radio im Wohnzimmer läuft (${config.name}) +++`;
   sendGlobalNotify(notifyMsg, "Radio", 1);
 });
+
+// --- VOICE CONTROL TRIGGER (1000 JAZZ HITS) ---
+
+/**
+ * Creates the Google Assistant (iot.0) switch state for "1000 Jazz Hits"
+ * and forwards `true` commands to `ID_SENDER_TRIGGER = "jazzhits"`.
+ */
+async function initSpeechTrigger() {
+  try {
+    await createStateAsync(ID_SPEECH_JAZZHITS, false, false, {
+      name: "Sprachsteuerung Radio: 1000 Jazz Hits",
+      desc: "Taster für Google Assistant (iot.0) zum Starten von 1000 Jazz Hits (HEOS Preset 11)",
+      type: "boolean",
+      role: "switch",
+      read: true,
+      write: true,
+      def: false,
+    });
+
+    on({ id: ID_SPEECH_JAZZHITS, ack: false, val: true }, () => {
+      try {
+        console.log("[Radio] Voice command received: starting 1000 Jazz Hits (jazzhits).");
+        setState(ID_SENDER_TRIGGER, "jazzhits", false);
+
+        if (speechResetTimer) clearTimeout(speechResetTimer);
+        speechResetTimer = setTimeout(() => {
+          speechResetTimer = null;
+          if (existsState(ID_SPEECH_JAZZHITS)) {
+            setState(ID_SPEECH_JAZZHITS, false, true);
+          }
+        }, 500);
+      } catch (err) {
+        console.error(`[Radio] Error in jazzhits voice trigger: ${err}`);
+      }
+    });
+  } catch (err) {
+    console.error(`[Radio] Failed to initialize jazzhits voice trigger: ${err}`);
+  }
+}
+
+onStop((callback) => {
+  if (speechResetTimer) {
+    clearTimeout(speechResetTimer);
+    speechResetTimer = null;
+  }
+  callback();
+}, 1000);
+
+initSpeechTrigger();
