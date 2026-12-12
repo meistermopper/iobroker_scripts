@@ -4,6 +4,9 @@ This archive contains older changelog entries for the ioBroker Script Collection
 
 ---
 
+### [3.3.91] - 2026-12-11
+- feat(harmony): add local Google Assistant voice control scripts for Harmony Hub and Samsung Tizen (harmony-sprachsteuerung.js, samsung-tizen-sprachsteuerung.js)
+
 ### [3.3.90] - 2026-12-09
 - fix(charge-master): sync Ladeleistung immediately and accumulate energy across live limit changes (charge_master.js)
 

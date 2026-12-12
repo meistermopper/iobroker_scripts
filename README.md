@@ -8,7 +8,7 @@
 ![Language - JavaScript](https://img.shields.io/badge/Language-JavaScript-F7DF1E?logo=javascript&logoColor=black&style=flat-square)
 ![Linter - Biome](https://img.shields.io/badge/Linter-Biome-60A5FA?logo=biome&logoColor=white&style=flat-square)
 ![Editor](https://img.shields.io/badge/Editor-Antigravity%20IDE-blueviolet?style=flat-square)
-![Version](https://img.shields.io/badge/Version-3.3.95-success?style=flat-square)
+![Version](https://img.shields.io/badge/Version-3.3.96-success?style=flat-square)
 
 This repository contains my personal collection of automation scripts for ioBroker. These scripts control various aspects of my smart home, from energy optimization to room-specific controls.
 
@@ -102,6 +102,9 @@ Script management is separated between development (Antigravity IDE) and runtime
 
 ## 📝 Changelog
 
+### [3.3.96] - 2026-12-12
+- feat(wohnzimmer): add local Marantz CINEMA 60 volume and mute voice control (marantz-sprachsteuerung.js)
+
 ### [3.3.95] - 2026-12-12
 - refactor(wohnzimmer): move voice control scripts and remove unused denon script (denon-sprachsteuerung.js, harmony-sprachsteuerung.js, samsung-tizen-sprachsteuerung.js, harmony-sprachsteuerung.js, samsung-tizen-sprachsteuerung.js)
 
@@ -113,8 +116,5 @@ Script management is separated between development (Antigravity IDE) and runtime
 
 ### [3.3.92] - 2026-12-11
 - feat(harmony): add local Denon/Marantz voice control script with max volume cap (denon-sprachsteuerung.js)
-
-### [3.3.91] - 2026-12-11
-- feat(harmony): add local Google Assistant voice control scripts for Harmony Hub and Samsung Tizen (harmony-sprachsteuerung.js, samsung-tizen-sprachsteuerung.js)
 
 Older entries can be found in the [Changelog Archive](CHANGELOG_OLD.md).
