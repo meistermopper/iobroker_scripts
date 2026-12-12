@@ -4,6 +4,9 @@ This archive contains older changelog entries for the ioBroker Script Collection
 
 ---
 
+### [3.3.90] - 2026-12-09
+- fix(charge-master): sync Ladeleistung immediately and accumulate energy across live limit changes (charge_master.js)
+
 ### [3.3.89] - 2026-12-08
 - fix(doorbell): handle object entries from sandboxed readdir in snapshot rotation (anruf_klingel_terrasse.js)
 
