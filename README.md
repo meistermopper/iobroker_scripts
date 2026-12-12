@@ -8,7 +8,7 @@
 ![Language - JavaScript](https://img.shields.io/badge/Language-JavaScript-F7DF1E?logo=javascript&logoColor=black&style=flat-square)
 ![Linter - Biome](https://img.shields.io/badge/Linter-Biome-60A5FA?logo=biome&logoColor=white&style=flat-square)
 ![Editor](https://img.shields.io/badge/Editor-Antigravity%20IDE-blueviolet?style=flat-square)
-![Version](https://img.shields.io/badge/Version-3.3.93-success?style=flat-square)
+![Version](https://img.shields.io/badge/Version-3.3.94-success?style=flat-square)
 
 This repository contains my personal collection of automation scripts for ioBroker. These scripts control various aspects of my smart home, from energy optimization to room-specific controls.
 
@@ -102,6 +102,9 @@ Script management is separated between development (Antigravity IDE) and runtime
 
 ## 📝 Changelog
 
+### [3.3.94] - 2026-12-12
+- fix(harmony): use discrete KEY_POWERON and KEY_POWEROFF without powerOn guard (samsung-tizen-sprachsteuerung.js)
+
 ### [3.3.93] - 2026-12-11
 - fix(harmony): control Samsung Tizen TV via KEY_POWER and KEY_POWEROFF (samsung-tizen-sprachsteuerung.js)
 
@@ -113,8 +116,5 @@ Script management is separated between development (Antigravity IDE) and runtime
 
 ### [3.3.90] - 2026-12-09
 - fix(charge-master): sync Ladeleistung immediately and accumulate energy across live limit changes (charge_master.js)
-
-### [3.3.89] - 2026-12-08
-- fix(doorbell): handle object entries from sandboxed readdir in snapshot rotation (anruf_klingel_terrasse.js)
 
 Older entries can be found in the [Changelog Archive](CHANGELOG_OLD.md).

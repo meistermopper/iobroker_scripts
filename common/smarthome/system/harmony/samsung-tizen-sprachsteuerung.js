@@ -12,10 +12,10 @@
  *
  * Funktionsweise (bidirektional):
  *   1. Sprachbefehl (Google / iot.0 -> Samsung TV):
- *      - Schalter auf "true"  (ack: false) -> schaltet den TV über
- *        "samsung_tizen.0.control.KEY_POWER" ein (falls laut powerOn noch aus).
- *      - Schalter auf "false" (ack: false) -> schaltet den TV über
- *        "samsung_tizen.0.control.KEY_POWEROFF" aus (falls laut powerOn noch an).
+ *      - Schalter auf "true"  (ack: false) -> schaltet den TV diskret über
+ *        "samsung_tizen.0.control.KEY_POWERON" ein.
+ *      - Schalter auf "false" (ack: false) -> schaltet den TV diskret über
+ *        "samsung_tizen.0.control.KEY_POWEROFF" aus.
  *   2. Status-Rückmeldung (Fernbedienung / Harmony / VIS -> 0_userdata.0):
  *      - Ändert sich "samsung_tizen.0.powerOn" (z. B. durch die normale
  *        Fernbedienung oder den Harmony Hub), zieht das Skript den
@@ -43,8 +43,8 @@ const CONFIG = {
   // Datenpunkt im samsung_tizen-Adapter für den aktuellen Ein/Aus-Status (nur lesend)
   tvPowerStateId: "samsung_tizen.0.powerOn",
 
-  // Steuer-Tasten zum Ein- bzw. Ausschalten des Samsung TVs
-  tvPowerOnKeyId: "samsung_tizen.0.control.KEY_POWER",
+  // Diskrete Steuer-Tasten zum Ein- bzw. Ausschalten des Samsung TVs
+  tvPowerOnKeyId: "samsung_tizen.0.control.KEY_POWERON",
   tvPowerOffKeyId: "samsung_tizen.0.control.KEY_POWEROFF",
 
   // Ziel-Ordner für die Sprachsteuerungs-Schalter unter 0_userdata.0
@@ -151,37 +151,27 @@ function syncPowerFromTv() {
 }
 
 /**
- * Sendet einen Ein- oder Ausschaltbefehl über KEY_POWER bzw. KEY_POWEROFF.
- * Prüft vorher, ob Status- und Ziel-State existieren und ob der TV nicht bereits
- * im gewünschten Zustand ist.
+ * Sends a discrete power-on or power-off command via KEY_POWERON / KEY_POWEROFF.
+ * Because both keys are discrete (non-toggling), we always send the command
+ * regardless of `samsung_tizen.0.powerOn` (which can lag or stay true in standby)
+ * and immediately acknowledge the userdata switch for Google Assistant (iot.0).
  *
- * @param {boolean} turnOn - true für Einschalten, false für Ausschalten.
+ * @param {boolean} turnOn - true to turn on (KEY_POWERON), false to turn off (KEY_POWEROFF).
  */
 function executeTvPowerCommand(turnOn) {
   const targetKeyId = turnOn ? CONFIG.tvPowerOnKeyId : CONFIG.tvPowerOffKeyId;
 
-  // Sicherheitscheck vor dem Schreiben auf den fremden Adapter-State
+  // Verify target adapter state exists before writing
   if (!existsState(targetKeyId)) {
-    console.error(`[Samsung-Sprache] Fehler: Steuer-State existiert nicht: ${targetKeyId}`);
+    console.error(`[Samsung-Sprache] Error: Target state does not exist: ${targetKeyId}`);
     return;
   }
 
-  if (existsState(CONFIG.tvPowerStateId)) {
-    const tvState = getState(CONFIG.tvPowerStateId);
-    const tvIsOn = tvState ? Boolean(tvState.val) : false;
-
-    // Wenn der TV laut Adapter bereits im gewünschten Zustand ist, senden wir
-    // keinen überflüssigen Befehl (wichtig v. a. bei KEY_POWER als Toggle!).
-    if (tvIsOn === turnOn) {
-      logDebug(`TV ist bereits ${turnOn ? "AN" : "AUS"}. Bestätige Schalter mit ack: true.`);
-      setState(POWER_USERDATA_ID, turnOn, true);
-      return;
-    }
-  }
-
   logDebug(`Sende Power-Befehl an Samsung TV: ${targetKeyId} = true`);
-  // ack: false ist Pflicht, damit der samsung_tizen-Adapter den Befehl ausführt!
+  // ack: false is required so the samsung_tizen adapter executes the command
   setState(targetKeyId, true, false);
+  // Acknowledge userdata switch immediately so Google Home reflects the new state
+  setState(POWER_USERDATA_ID, turnOn, true);
 }
 
 /**

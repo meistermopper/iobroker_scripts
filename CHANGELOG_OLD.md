@@ -4,6 +4,9 @@ This archive contains older changelog entries for the ioBroker Script Collection
 
 ---
 
+### [3.3.89] - 2026-12-08
+- fix(doorbell): handle object entries from sandboxed readdir in snapshot rotation (anruf_klingel_terrasse.js)
+
 ### [3.3.88] - 2026-12-08
 - fix(doorbell): use ioBroker native writeFile/delFile for vis.0 snapshot storage (anruf_klingel_terrasse.js)
 
