@@ -8,7 +8,7 @@
 ![Language - JavaScript](https://img.shields.io/badge/Language-JavaScript-F7DF1E?logo=javascript&logoColor=black&style=flat-square)
 ![Linter - Biome](https://img.shields.io/badge/Linter-Biome-60A5FA?logo=biome&logoColor=white&style=flat-square)
 ![Editor](https://img.shields.io/badge/Editor-Antigravity%20IDE-blueviolet?style=flat-square)
-![Version](https://img.shields.io/badge/Version-3.3.96-success?style=flat-square)
+![Version](https://img.shields.io/badge/Version-4.0.0-success?style=flat-square)
 
 This repository contains my personal collection of automation scripts for ioBroker. These scripts control various aspects of my smart home, from energy optimization to room-specific controls.
 
@@ -63,7 +63,11 @@ The scripts are logically organized by rooms and functions:
 ### 📺🎵 Media & Sauna
 
 - **Sauna & Audio Master (`session_master.js`)**: Manages HEOS audio playlists and staggered playback in sauna and bathroom during sauna sessions. Integrates with the native `harvia-fenix` adapter (`harvia-fenix.0`) for sauna light synchronization, notifications, and staggered post-session cooldown timers (15 min bathroom, 25 min sauna for music and light).
-- **Media Selection**: Controlled via voice command and Google Home.
+- **Local Living Room Voice Control (`wohnzimmer/Medien/Sprachsteuerung/`)**: Complete cloud-free Google Assistant (`iot.0`) media control suite replacing Logitech Harmony Cloud and SmartThings:
+  - **Harmony Hub (`harmony-sprachsteuerung.js`)**: Bidirectional local XMPP control of all 6 living room activities (`SAT_TV`, `Bluray`, `Plattenspieler`, `Chromecast_Video`, `Online_Music`, `Chromecast_Musik`) with hub-busy retry and debounce protection.
+  - **Samsung Tizen TV (`samsung-tizen-sprachsteuerung.js`)**: Discrete `KEY_POWERON` / `KEY_POWEROFF` power control independent of sticky standby `powerOn` states.
+  - **Marantz CINEMA 60 (`marantz-sprachsteuerung.js`)**: Momentary `Lauter` (+4) / `Leiser` (-4) switches respecting dynamic `denon.0.main.maxVolume` plus bidirectional `Stumm` mute control, cleanly decoupled from Google Nest Mini volume via Google Home Automations.
+- **Spotify Auto-Start (`spotify_auto_start.js`)**: Watches `chromecast.0.CC-Wozi` and automatically launches the Harmony `Chromecast_Musik` activity whenever Spotify playback starts via voice command (while protecting active video sessions).
 - **Ziegenhain Navigation Broadcast (`ziegenhain.js`)**: Triggers a humorous voice announcement across all active SayIt instances in the house in response to a specific voice command.
 
 ---
@@ -101,6 +105,13 @@ Script management is separated between development (Antigravity IDE) and runtime
 ---
 
 ## 📝 Changelog
+
+### [4.0.0] - 2026-12-12 (Major Media & Voice Control Release)
+- **Cloud-Free Harmony Voice Control (`harmony-sprachsteuerung.js`)**: Replaced Logitech Harmony Cloud with 100% local XMPP control via `harmony.0` and `iot.0` (`Outlet / OnOff`) for all 6 living room activities, including hub-busy retry and debounce guards.
+- **Samsung Tizen TV Voice Control (`samsung-tizen-sprachsteuerung.js`)**: Replaced SmartThings with local discrete `KEY_POWERON` / `KEY_POWEROFF` switching via `samsung_tizen.0`.
+- **Marantz CINEMA 60 Volume & Mute (`marantz-sprachsteuerung.js`)**: Added `Lauter` (+4), `Leiser` (-4) respecting dynamic `denon.0.main.maxVolume`, and bidirectional `Stumm` switches decoupled from Google Nest Mini volume.
+- **Spotify Auto-Start (`spotify_auto_start.js`)**: Automatically powers on the Marantz via Harmony `Chromecast_Musik` whenever Spotify starts on `chromecast.0.CC-Wozi` (with video-mode protection).
+- **Denon/Marantz v2.0 & Structure Cleanup**: Migrated living room media scripts to `ioBroker.denon` v2.0, organized all voice control scripts under `common/wohnzimmer/Medien/Sprachsteuerung/`, and added HEOS `jazzhits` preset support.
 
 ### [3.3.96] - 2026-12-12
 - feat(wohnzimmer): add local Marantz CINEMA 60 volume and mute voice control (marantz-sprachsteuerung.js)

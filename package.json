@@ -1,6 +1,6 @@
 {
   "name": "iobroker_js",
-  "version": "3.3.96",
+  "version": "4.0.0",
   "description": "Meine ioBroker Skript-Sammlung",
   "main": "index.js",
   "author": "Thomas",
