@@ -4,6 +4,9 @@ This archive contains older changelog entries for the ioBroker Script Collection
 
 ---
 
+### [3.3.95] - 2026-12-12
+- refactor(wohnzimmer): move voice control scripts and remove unused denon script (denon-sprachsteuerung.js, harmony-sprachsteuerung.js, samsung-tizen-sprachsteuerung.js, harmony-sprachsteuerung.js, samsung-tizen-sprachsteuerung.js)
+
 ### [3.3.94] - 2026-12-12
 - fix(harmony): use discrete KEY_POWERON and KEY_POWEROFF without powerOn guard (samsung-tizen-sprachsteuerung.js)
 

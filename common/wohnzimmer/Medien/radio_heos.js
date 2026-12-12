@@ -5,7 +5,7 @@
 
 // --- KONFIGURATION ---
 const ID_SENDER_TRIGGER = "0_userdata.0.heos.Wohnzimmer.sender";
-const SPEECH_PREFIX = "0_userdata.0.heos.station_speech";
+const SPEECH_PREFIX = "0_userdata.0.Sprachsteuerung.Radio";
 const ID_DENON_POWER = "denon.0.main.power";
 const ID_HEOS_COMMAND = "heos.0.players.217493250.command";
 const ID_RADIO_STATUS = "0_userdata.0.heos.Wohnzimmer.radio_status";
@@ -71,7 +71,7 @@ on({ id: ID_SENDER_TRIGGER, change: "any" }, async (obj) => {
 
 /**
  * Creates a Google Assistant (iot.0) momentary switch state under
- * `0_userdata.0.heos.station_speech.<key>` for every station in `RADIO_CONFIG`
+ * `0_userdata.0.Sprachsteuerung.Radio.<key>` for every station in `RADIO_CONFIG`
  * and forwards `true` commands to `ID_SENDER_TRIGGER`.
  */
 async function initSpeechTriggers() {
