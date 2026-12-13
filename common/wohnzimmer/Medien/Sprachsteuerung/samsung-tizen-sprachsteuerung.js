@@ -12,8 +12,8 @@
  *
  * Funktionsweise (bidirektional):
  *   1. Sprachbefehl (Google / iot.0 -> Samsung TV):
- *      - Schalter auf "true"  (ack: false) -> schaltet den TV diskret über
- *        "samsung_tizen.0.control.KEY_POWERON" ein.
+ *      - Schalter auf "true"  (ack: false) -> schaltet den TV über
+ *        "samsung_tizen.0.control.KEY_POWER" ein.
  *      - Schalter auf "false" (ack: false) -> schaltet den TV diskret über
  *        "samsung_tizen.0.control.KEY_POWEROFF" aus.
  *   2. Status-Rückmeldung (Fernbedienung / Harmony / VIS -> 0_userdata.0):
@@ -40,12 +40,22 @@
 // ============================================================================
 
 const CONFIG = {
-  // Datenpunkt im samsung_tizen-Adapter für den aktuellen Ein/Aus-Status (nur lesend)
-  tvPowerStateId: "samsung_tizen.0.powerOn",
-
-  // Diskrete Steuer-Tasten zum Ein- bzw. Ausschalten des Samsung TVs
-  tvPowerOnKeyId: "samsung_tizen.0.control.KEY_POWERON",
+  // Steuer-Tasten zum Ein- bzw. Ausschalten des Samsung TVs
+  tvPowerOnKeyId: "samsung_tizen.0.control.KEY_POWER",
   tvPowerOffKeyId: "samsung_tizen.0.control.KEY_POWEROFF",
+
+  // Harmony Hub video activities that require the Samsung TV screen
+  // (Audio-only activities like Online_Music / Chromecast_Musik / Plattenspieler stay screen-off)
+  harmonyActivitiesPrefix: "harmony.0.Harmony_Wozi.activities",
+  harmonyVideoActivities: ["SAT_TV", "Bluray", "Chromecast_Video"],
+
+  // Delay (ms) before waking Samsung TV after a Harmony video activity starts
+  // so HDMI 3 already carries a stable signal
+  harmonyTvOnDelayMs: 5000,
+
+  // Debounce (ms) before powering OFF the TV when a video activity ends
+  // (prevents turning off the screen during direct Video -> Video transitions)
+  harmonyTvOffDebounceMs: 4000,
 
   // Ziel-Ordner für die Sprachsteuerungs-Schalter unter 0_userdata.0
   userdataPrefix: "0_userdata.0.Sprachsteuerung.Samsung",
@@ -86,6 +96,11 @@ const lastCommandTimestamps = new Map();
 // Merkt sich laufende Reset-Timer für optionale Taster, um sie bei onStop aufzuräumen
 const activeResetTimers = new Map();
 
+// Tracks expected screen state because KEY_POWER is a toggle and samsung_tizen.0.powerOn stays true in standby
+let isTvExpectedOn = false;
+let harmonyTvOnTimer = null;
+let harmonyTvOffTimer = null;
+
 // ============================================================================
 // 3. HILFSFUNKTIONEN
 // ============================================================================
@@ -122,41 +137,12 @@ function isDebounced(stateId) {
 }
 
 /**
- * Synchronisiert den Power-Schalter unter 0_userdata.0 anhand des aktuellen
- * Zustands von "samsung_tizen.0.powerOn".
- * Schreibt immer mit ack = true, damit keine Endlosschleife entsteht.
- */
-function syncPowerFromTv() {
-  if (!existsState(CONFIG.tvPowerStateId)) {
-    console.warn(`[Samsung-Sprache] TV-Status-State nicht gefunden: ${CONFIG.tvPowerStateId}`);
-    return;
-  }
-  if (!existsState(POWER_USERDATA_ID)) {
-    console.warn(`[Samsung-Sprache] Userdata-State nicht gefunden: ${POWER_USERDATA_ID}`);
-    return;
-  }
-
-  const tvState = getState(CONFIG.tvPowerStateId);
-  const tvIsOn = tvState ? Boolean(tvState.val) : false;
-
-  const currentUserState = getState(POWER_USERDATA_ID);
-  const currentVal = currentUserState ? Boolean(currentUserState.val) : null;
-  const currentAck = currentUserState ? Boolean(currentUserState.ack) : false;
-
-  // Nur aktualisieren, wenn sich der Wert unterscheidet oder noch nicht bestätigt war
-  if (currentVal !== tvIsOn || !currentAck) {
-    logDebug(`Sync -> ${POWER_USERDATA_ID} = ${tvIsOn} (ack: true)`);
-    setState(POWER_USERDATA_ID, tvIsOn, true);
-  }
-}
-
-/**
- * Sends a discrete power-on or power-off command via KEY_POWERON / KEY_POWEROFF.
- * Because both keys are discrete (non-toggling), we always send the command
- * regardless of `samsung_tizen.0.powerOn` (which can lag or stay true in standby)
- * and immediately acknowledge the userdata switch for Google Assistant (iot.0).
+ * Sends a power-on (`KEY_POWER`) or power-off (`KEY_POWEROFF`) command to the Samsung TV.
+ * We intentionally do not gate on `samsung_tizen.0.powerOn` because the TV keeps
+ * `powerOn` stuck at `true` in network standby, and we immediately acknowledge the
+ * userdata switch for Google Assistant (`iot.0`).
  *
- * @param {boolean} turnOn - true to turn on (KEY_POWERON), false to turn off (KEY_POWEROFF).
+ * @param {boolean} turnOn - true to turn on (KEY_POWER), false to turn off (KEY_POWEROFF).
  */
 function executeTvPowerCommand(turnOn) {
   const targetKeyId = turnOn ? CONFIG.tvPowerOnKeyId : CONFIG.tvPowerOffKeyId;
@@ -170,8 +156,93 @@ function executeTvPowerCommand(turnOn) {
   logDebug(`Sende Power-Befehl an Samsung TV: ${targetKeyId} = true`);
   // ack: false is required so the samsung_tizen adapter executes the command
   setState(targetKeyId, true, false);
-  // Acknowledge userdata switch immediately so Google Home reflects the new state
+  // Track expected screen state & acknowledge userdata switch immediately for Google Home
+  isTvExpectedOn = turnOn;
   setState(POWER_USERDATA_ID, turnOn, true);
+}
+
+/**
+ * Checks whether any Harmony video activity (SAT_TV, Bluray, Chromecast_Video)
+ * is currently starting (1) or running (2).
+ *
+ * @returns {boolean} True if at least one video activity is active.
+ */
+function isAnyVideoActivityActive() {
+  for (const act of CONFIG.harmonyVideoActivities) {
+    const id = `${CONFIG.harmonyActivitiesPrefix}.${act}`;
+    if (!existsState(id)) continue;
+    const level = Number(getState(id)?.val);
+    if (level === 1 || level === 2) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * Cancels any pending Harmony-triggered TV power-on or power-off timers.
+ */
+function clearHarmonyTvTimers() {
+  if (harmonyTvOnTimer) {
+    clearTimeout(harmonyTvOnTimer);
+    harmonyTvOnTimer = null;
+  }
+  if (harmonyTvOffTimer) {
+    clearTimeout(harmonyTvOffTimer);
+    harmonyTvOffTimer = null;
+  }
+}
+
+/**
+ * Handles Harmony video activity state transitions:
+ * - Off/Audio -> Video: waits 5s (for HDMI 3 signal) then sends KEY_POWER once.
+ * - Video -> Video: keeps TV on without re-toggling KEY_POWER.
+ * - Video -> Off/Audio: debounces 4s (to ignore Video -> Video handovers), then sends KEY_POWEROFF.
+ */
+function handleHarmonyVideoChange() {
+  const videoActiveNow = isAnyVideoActivityActive();
+
+  if (videoActiveNow) {
+    // Cancel any pending power-off timer (e.g. direct SAT_TV -> Chromecast_Video handover)
+    if (harmonyTvOffTimer) {
+      clearTimeout(harmonyTvOffTimer);
+      harmonyTvOffTimer = null;
+      logDebug("Harmony video activity resumed -> cancelled pending TV power-off.");
+    }
+
+    // Only wake TV if it is not already expected to be on (protects KEY_POWER toggle!)
+    if (!isTvExpectedOn && !harmonyTvOnTimer) {
+      logDebug(
+        `Harmony video activity started -> waiting ${CONFIG.harmonyTvOnDelayMs / 1000}s for HDMI 3 signal before sending KEY_POWER...`,
+      );
+      harmonyTvOnTimer = setTimeout(() => {
+        harmonyTvOnTimer = null;
+        if (isAnyVideoActivityActive() && !isTvExpectedOn) {
+          executeTvPowerCommand(true);
+        }
+      }, CONFIG.harmonyTvOnDelayMs);
+    }
+    return;
+  }
+
+  // No video activity active anymore
+  if (harmonyTvOnTimer) {
+    clearTimeout(harmonyTvOnTimer);
+    harmonyTvOnTimer = null;
+    logDebug("Harmony video activity stopped before 5s delay -> cancelled TV power-on.");
+  }
+
+  if (isTvExpectedOn && !harmonyTvOffTimer) {
+    logDebug(
+      `All Harmony video activities ended -> waiting ${CONFIG.harmonyTvOffDebounceMs / 1000}s before sending KEY_POWEROFF...`,
+    );
+    harmonyTvOffTimer = setTimeout(() => {
+      harmonyTvOffTimer = null;
+      if (!isAnyVideoActivityActive() && isTvExpectedOn) {
+        executeTvPowerCommand(false);
+      }
+    }, CONFIG.harmonyTvOffDebounceMs);
+  }
 }
 
 /**
@@ -228,6 +299,7 @@ function registerListeners() {
 
       const desiredState = Boolean(obj.state.val);
       logDebug(`Sprachbefehl empfangen: Samsung TV -> ${desiredState ? "AN" : "AUS"}`);
+      clearHarmonyTvTimers();
       executeTvPowerCommand(desiredState);
     } catch (err) {
       console.error(`[Samsung-Sprache] Fehler im Power-Sprachbefehl-Handler: ${err}`);
@@ -235,20 +307,21 @@ function registerListeners() {
   });
 
   // ------------------------------------------------------------------------
-  // Richtung B: Status-Rückmeldung vom Samsung TV -> 0_userdata.0
+  // Richtung B: Harmony Video-Aktivitäten -> verzögertes TV Ein/Aus (HDMI 3)
   // ------------------------------------------------------------------------
-  if (existsState(CONFIG.tvPowerStateId)) {
-    on({ id: CONFIG.tvPowerStateId, ack: true, change: "ne" }, () => {
-      try {
-        syncPowerFromTv();
-      } catch (err) {
-        console.error(`[Samsung-Sprache] Fehler beim Sync vom Samsung TV: ${err}`);
-      }
-    });
-  } else {
-    console.warn(
-      `[Samsung-Sprache] Warnung: "${CONFIG.tvPowerStateId}" existiert nicht. Status-Rückmeldung nicht aktiv.`,
-    );
+  for (const act of CONFIG.harmonyVideoActivities) {
+    const activityLevelId = `${CONFIG.harmonyActivitiesPrefix}.${act}`;
+    if (existsState(activityLevelId)) {
+      on({ id: activityLevelId, change: "ne" }, () => {
+        try {
+          handleHarmonyVideoChange();
+        } catch (err) {
+          console.error(`[Samsung-Sprache] Error in Harmony video listener (${act}): ${err}`);
+        }
+      });
+    } else {
+      console.warn(`[Samsung-Sprache] Harmony video activity state not found: ${activityLevelId}`);
+    }
   }
 
   // ------------------------------------------------------------------------
@@ -311,8 +384,9 @@ async function init() {
       });
     }
 
-    // Aktuellen TV-Zustand direkt übernehmen (ack: true)
-    syncPowerFromTv();
+    // Initialize expected TV state from active Harmony video activities (since powerOn stays true in standby)
+    isTvExpectedOn = isAnyVideoActivityActive();
+    setState(POWER_USERDATA_ID, isTvExpectedOn, true);
 
     // Event-Listener aktivieren
     registerListeners();
@@ -325,6 +399,7 @@ async function init() {
 
 // Beim Stoppen oder Neustarten des Skripts alle offenen Timer sauber aufräumen
 onStop((callback) => {
+  clearHarmonyTvTimers();
   for (const timer of activeResetTimers.values()) {
     clearTimeout(timer);
   }
