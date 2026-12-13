@@ -4,6 +4,9 @@ This archive contains older changelog entries for the ioBroker Script Collection
 
 ---
 
+### [4.0.1] - 2026-12-12
+- feat(wohnzimmer): add Google Assistant voice trigger for 1000 Jazz Hits (HEOS) (radio_heos.js)
+
 ### [4.0.0] - 2026-12-12 (Major Media & Voice Control Release)
 - **Cloud-Free Harmony Voice Control (`harmony-sprachsteuerung.js`)**: Replaced Logitech Harmony Cloud with 100% local XMPP control via `harmony.0` and `iot.0` (`Outlet / OnOff`) for all 6 living room activities, including hub-busy retry and debounce guards.
 - **Samsung Tizen TV Voice Control (`samsung-tizen-sprachsteuerung.js`)**: Replaced SmartThings with local discrete `KEY_POWERON` / `KEY_POWEROFF` switching via `samsung_tizen.0`.

@@ -11,7 +11,7 @@
 ![Language - JavaScript](https://img.shields.io/badge/Language-JavaScript-F7DF1E?logo=javascript&logoColor=black&style=flat-square)
 ![Linter - Biome](https://img.shields.io/badge/Linter-Biome-60A5FA?logo=biome&logoColor=white&style=flat-square)
 ![Editor](https://img.shields.io/badge/Editor-Antigravity%20IDE-blueviolet?style=flat-square)
-![Version](https://img.shields.io/badge/Version-4.0.5-success?style=flat-square)
+![Version](https://img.shields.io/badge/Version-4.0.6-success?style=flat-square)
 
 Dieses Repository enthält meine persönliche Sammlung von Automatisierungsskripten für ioBroker. Diese Skripte steuern verschiedene Aspekte meines Smart Homes, von der Energieoptimierung bis hin zur raumspezifischen Steuerung.
 
@@ -109,6 +109,9 @@ Die Skriptverwaltung ist aufgeteilt zwischen Entwicklung (Antigravity IDE) und L
 
 ## 📝 Changelog
 
+### [4.0.6] - 2026-12-13
+- fix(wohnzimmer): verify Tuya plug ON ack with retries and extend Nixie boot wait to 45s (nixie_timesync.js)
+
 ### [4.0.5] - 2026-12-13
 - feat(wohnzimmer): move nixie_timesync to energie and automate nightly Tuya plug power-cycle (nixie_timesync.js, nixie_timesync.js)
 
@@ -120,8 +123,5 @@ Die Skriptverwaltung ist aufgeteilt zwischen Entwicklung (Antigravity IDE) und L
 
 ### [4.0.2] - 2026-12-12
 - feat(wohnzimmer): generate Google Assistant voice triggers for all 9 HEOS stations (radio_heos.js)
-
-### [4.0.1] - 2026-12-12
-- feat(wohnzimmer): add Google Assistant voice trigger for 1000 Jazz Hits (HEOS) (radio_heos.js)
 
 Ältere Einträge finden sich im [Changelog-Archiv](CHANGELOG_OLD.md).
