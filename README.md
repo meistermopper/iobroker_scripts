@@ -8,7 +8,7 @@
 ![Language - JavaScript](https://img.shields.io/badge/Language-JavaScript-F7DF1E?logo=javascript&logoColor=black&style=flat-square)
 ![Linter - Biome](https://img.shields.io/badge/Linter-Biome-60A5FA?logo=biome&logoColor=white&style=flat-square)
 ![Editor](https://img.shields.io/badge/Editor-Antigravity%20IDE-blueviolet?style=flat-square)
-![Version](https://img.shields.io/badge/Version-4.0.7-success?style=flat-square)
+![Version](https://img.shields.io/badge/Version-4.0.8-success?style=flat-square)
 
 This repository contains my personal collection of automation scripts for ioBroker. These scripts control various aspects of my smart home, from energy optimization to room-specific controls.
 
@@ -106,6 +106,9 @@ Script management is separated between development (Antigravity IDE) and runtime
 
 ## 📝 Changelog
 
+### [4.0.8] - 2026-12-13
+- fix(buero): harden KVM switch restart for Tuya plug with 10s pause and ON ack retries (switch_neu_starten.js)
+
 ### [4.0.7] - 2026-12-13
 - feat(wohnzimmer): auto-power Samsung TV 5s after Harmony video activities via KEY_POWER/KEY_POWEROFF (samsung-tizen-sprachsteuerung.js)
 
@@ -117,8 +120,5 @@ Script management is separated between development (Antigravity IDE) and runtime
 
 ### [4.0.4] - 2026-12-13
 - feat(wohnzimmer): add 15-min verbose NTP time sync and keepalive for Nixie clock (nixie_timesync.js)
-
-### [4.0.3] - 2026-12-12
-- refactor(wohnzimmer): move HEOS radio voice triggers to 0_userdata.0.Sprachsteuerung.Radio (radio_heos.js)
 
 Older entries can be found in the [Changelog Archive](CHANGELOG_OLD.md).

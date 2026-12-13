@@ -4,6 +4,9 @@ This archive contains older changelog entries for the ioBroker Script Collection
 
 ---
 
+### [4.0.3] - 2026-12-12
+- refactor(wohnzimmer): move HEOS radio voice triggers to 0_userdata.0.Sprachsteuerung.Radio (radio_heos.js)
+
 ### [4.0.2] - 2026-12-12
 - feat(wohnzimmer): generate Google Assistant voice triggers for all 9 HEOS stations (radio_heos.js)
 
