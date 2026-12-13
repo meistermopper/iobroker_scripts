@@ -11,7 +11,7 @@
 ![Language - JavaScript](https://img.shields.io/badge/Language-JavaScript-F7DF1E?logo=javascript&logoColor=black&style=flat-square)
 ![Linter - Biome](https://img.shields.io/badge/Linter-Biome-60A5FA?logo=biome&logoColor=white&style=flat-square)
 ![Editor](https://img.shields.io/badge/Editor-Antigravity%20IDE-blueviolet?style=flat-square)
-![Version](https://img.shields.io/badge/Version-4.0.3-success?style=flat-square)
+![Version](https://img.shields.io/badge/Version-4.0.4-success?style=flat-square)
 
 Dieses Repository enthält meine persönliche Sammlung von Automatisierungsskripten für ioBroker. Diese Skripte steuern verschiedene Aspekte meines Smart Homes, von der Energieoptimierung bis hin zur raumspezifischen Steuerung.
 
@@ -109,6 +109,9 @@ Die Skriptverwaltung ist aufgeteilt zwischen Entwicklung (Antigravity IDE) und L
 
 ## 📝 Changelog
 
+### [4.0.4] - 2026-12-13
+- feat(wohnzimmer): add 15-min verbose NTP time sync and keepalive for Nixie clock (nixie_timesync.js)
+
 ### [4.0.3] - 2026-12-12
 - refactor(wohnzimmer): move HEOS radio voice triggers to 0_userdata.0.Sprachsteuerung.Radio (radio_heos.js)
 
@@ -124,8 +127,5 @@ Die Skriptverwaltung ist aufgeteilt zwischen Entwicklung (Antigravity IDE) und L
 - **Marantz CINEMA 60 Lautstärke & Stumm (`marantz-sprachsteuerung.js`)**: Taster `Lauter` (+4), `Leiser` (-4) mit dynamischem `denon.0.main.maxVolume`-Limit sowie bidirektionalen `Stumm`-Schalter ergänzt – entkoppelt von der Google-Mini-Lautstärke.
 - **Spotify Auto-Start (`spotify_auto_start.js`)**: Startet den Marantz automatisch über Harmony `Chromecast_Musik`, sobald Spotify auf `chromecast.0.CC-Wozi` anläuft (inkl. Schutz bei aktivem Videomodus).
 - **Denon/Marantz v2.0 & Struktur-Aufräumaktion**: Wohnzimmer-Medienskripte auf `ioBroker.denon` v2.0 migriert, alle Sprachsteuerungs-Skripte unter `common/wohnzimmer/Medien/Sprachsteuerung/` gebündelt und HEOS-Preset `jazzhits` ergänzt.
-
-### [3.3.96] - 2026-12-12
-- feat(wohnzimmer): add local Marantz CINEMA 60 volume and mute voice control (marantz-sprachsteuerung.js)
 
 Ältere Einträge finden sich im [Changelog-Archiv](CHANGELOG_OLD.md).

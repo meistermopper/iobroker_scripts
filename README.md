@@ -8,7 +8,7 @@
 ![Language - JavaScript](https://img.shields.io/badge/Language-JavaScript-F7DF1E?logo=javascript&logoColor=black&style=flat-square)
 ![Linter - Biome](https://img.shields.io/badge/Linter-Biome-60A5FA?logo=biome&logoColor=white&style=flat-square)
 ![Editor](https://img.shields.io/badge/Editor-Antigravity%20IDE-blueviolet?style=flat-square)
-![Version](https://img.shields.io/badge/Version-4.0.3-success?style=flat-square)
+![Version](https://img.shields.io/badge/Version-4.0.4-success?style=flat-square)
 
 This repository contains my personal collection of automation scripts for ioBroker. These scripts control various aspects of my smart home, from energy optimization to room-specific controls.
 
@@ -106,6 +106,9 @@ Script management is separated between development (Antigravity IDE) and runtime
 
 ## 📝 Changelog
 
+### [4.0.4] - 2026-12-13
+- feat(wohnzimmer): add 15-min verbose NTP time sync and keepalive for Nixie clock (nixie_timesync.js)
+
 ### [4.0.3] - 2026-12-12
 - refactor(wohnzimmer): move HEOS radio voice triggers to 0_userdata.0.Sprachsteuerung.Radio (radio_heos.js)
 
@@ -121,8 +124,5 @@ Script management is separated between development (Antigravity IDE) and runtime
 - **Marantz CINEMA 60 Volume & Mute (`marantz-sprachsteuerung.js`)**: Added `Lauter` (+4), `Leiser` (-4) respecting dynamic `denon.0.main.maxVolume`, and bidirectional `Stumm` switches decoupled from Google Nest Mini volume.
 - **Spotify Auto-Start (`spotify_auto_start.js`)**: Automatically powers on the Marantz via Harmony `Chromecast_Musik` whenever Spotify starts on `chromecast.0.CC-Wozi` (with video-mode protection).
 - **Denon/Marantz v2.0 & Structure Cleanup**: Migrated living room media scripts to `ioBroker.denon` v2.0, organized all voice control scripts under `common/wohnzimmer/Medien/Sprachsteuerung/`, and added HEOS `jazzhits` preset support.
-
-### [3.3.96] - 2026-12-12
-- feat(wohnzimmer): add local Marantz CINEMA 60 volume and mute voice control (marantz-sprachsteuerung.js)
 
 Older entries can be found in the [Changelog Archive](CHANGELOG_OLD.md).
