@@ -4,6 +4,13 @@ This archive contains older changelog entries for the ioBroker Script Collection
 
 ---
 
+### [4.0.0] - 2026-12-12 (Major Media & Voice Control Release)
+- **Cloud-Free Harmony Voice Control (`harmony-sprachsteuerung.js`)**: Replaced Logitech Harmony Cloud with 100% local XMPP control via `harmony.0` and `iot.0` (`Outlet / OnOff`) for all 6 living room activities, including hub-busy retry and debounce guards.
+- **Samsung Tizen TV Voice Control (`samsung-tizen-sprachsteuerung.js`)**: Replaced SmartThings with local discrete `KEY_POWERON` / `KEY_POWEROFF` switching via `samsung_tizen.0`.
+- **Marantz CINEMA 60 Volume & Mute (`marantz-sprachsteuerung.js`)**: Added `Lauter` (+4), `Leiser` (-4) respecting dynamic `denon.0.main.maxVolume`, and bidirectional `Stumm` switches decoupled from Google Nest Mini volume.
+- **Spotify Auto-Start (`spotify_auto_start.js`)**: Automatically powers on the Marantz via Harmony `Chromecast_Musik` whenever Spotify starts on `chromecast.0.CC-Wozi` (with video-mode protection).
+- **Denon/Marantz v2.0 & Structure Cleanup**: Migrated living room media scripts to `ioBroker.denon` v2.0, organized all voice control scripts under `common/wohnzimmer/Medien/Sprachsteuerung/`, and added HEOS `jazzhits` preset support.
+
 ### [3.3.96] - 2026-12-12
 - feat(wohnzimmer): add local Marantz CINEMA 60 volume and mute voice control (marantz-sprachsteuerung.js)
 
