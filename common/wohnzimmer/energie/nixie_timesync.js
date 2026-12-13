@@ -24,9 +24,8 @@ const CONFIG = {
   // Duration (ms) to keep the plug turned OFF (10s gives Tuya & PSU caps clean settle time)
   powerOffDurationMs: 10000,
 
-  // Tuya plugs occasionally drop rapid commands -> verify ack: true and retry ON if needed
-  plugVerifyDelayMs: 5000,
-  maxPlugOnRetries: 4,
+  // Tuya plugs occasionally drop rapid commands without immediate ack -> send one quiet safety ON after 5s
+  plugSafetyFollowUpMs: 5000,
 
   // Delay (ms) after confirmed plug ON to let the Nixie ESP boot & join WiFi (~45-50s observed)
   bootWaitMs: 45000,
@@ -124,16 +123,12 @@ function attemptHttpSync(attempt) {
 }
 
 /**
- * Turns the Tuya plug ON and verifies via `ack: true` that it actually switched on,
- * retrying if Tuya swallowed the command. Starts the ESP boot wait once confirmed.
- *
- * @param {number} attempt - Current 1-based plug-ON attempt number.
+ * Turns the Tuya plug back ON, sends one quiet safety follow-up ON after 5s if Tuya
+ * has not emitted `ack: true` yet, and then waits for the Nixie ESP to boot.
  */
-function ensurePlugOnAndBoot(attempt) {
+function powerOnAndBoot() {
   try {
-    console.log(
-      `[Nixie-TimeSync] Powering ON "${CONFIG.plugStateId}" (attempt ${attempt}/${CONFIG.maxPlugOnRetries})...`,
-    );
+    console.log(`[Nixie-TimeSync] Powering ON "${CONFIG.plugStateId}"...`);
     setState(CONFIG.plugStateId, true, false);
 
     plugVerifyTimer = setTimeout(() => {
@@ -141,34 +136,22 @@ function ensurePlugOnAndBoot(attempt) {
       const currentState = getState(CONFIG.plugStateId);
       const isConfirmedOn = Boolean(currentState && currentState.val === true && currentState.ack);
 
-      if (isConfirmedOn) {
-        plugWasTurnedOff = false;
+      if (!isConfirmedOn) {
         console.log(
-          `[Nixie-TimeSync] Plug confirmed ON (ack: true). Waiting ${CONFIG.bootWaitMs / 1000}s for ESP WiFi boot...`,
+          `[Nixie-TimeSync] No immediate ack from Tuya (val=${currentState?.val}, ack=${currentState?.ack}) -> sending one safety ON follow-up.`,
         );
-        bootTimer = setTimeout(() => {
-          bootTimer = null;
-          attemptHttpSync(1);
-        }, CONFIG.bootWaitMs);
-        return;
+        setState(CONFIG.plugStateId, true, false);
+      } else {
+        console.log("[Nixie-TimeSync] Plug confirmed ON (ack: true).");
       }
 
-      if (attempt < CONFIG.maxPlugOnRetries) {
-        console.warn(
-          `[Nixie-TimeSync] Plug did not confirm ON yet (val=${currentState?.val}, ack=${currentState?.ack}). Retrying ON...`,
-        );
-        ensurePlugOnAndBoot(attempt + 1);
-      } else {
-        console.error(
-          `[Nixie-TimeSync] Plug failed to confirm ON after ${CONFIG.maxPlugOnRetries} attempts! Proceeding with boot wait as fallback.`,
-        );
-        plugWasTurnedOff = false;
-        bootTimer = setTimeout(() => {
-          bootTimer = null;
-          attemptHttpSync(1);
-        }, CONFIG.bootWaitMs);
-      }
-    }, CONFIG.plugVerifyDelayMs);
+      plugWasTurnedOff = false;
+      console.log(`[Nixie-TimeSync] Waiting ${CONFIG.bootWaitMs / 1000}s for ESP WiFi boot...`);
+      bootTimer = setTimeout(() => {
+        bootTimer = null;
+        attemptHttpSync(1);
+      }, CONFIG.bootWaitMs);
+    }, CONFIG.plugSafetyFollowUpMs);
   } catch (err) {
     console.error(`[Nixie-TimeSync] Error restoring plug power: ${err}`);
     isSyncRunning = false;
@@ -201,7 +184,7 @@ function runNixieSyncSequence() {
 
     powerOnTimer = setTimeout(() => {
       powerOnTimer = null;
-      ensurePlugOnAndBoot(1);
+      powerOnAndBoot();
     }, CONFIG.powerOffDurationMs);
   } catch (err) {
     console.error(`[Nixie-TimeSync] Error starting sync sequence: ${err}`);

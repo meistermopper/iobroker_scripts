@@ -14,8 +14,7 @@ const ID_SWITCH = "alias.0.buero.schalter.1";
 
 // 10s pause gives Tuya's local TCP connection and the KVM PSU clean settle time
 const RESET_PAUSE_MS = 10000;
-const VERIFY_DELAY_MS = 5000;
-const MAX_ON_RETRIES = 4;
+const SAFETY_RESEND_DELAY_MS = 5000;
 
 let isRestarting = false;
 let switchWasTurnedOff = false;
@@ -39,16 +38,13 @@ function clearAllTimers() {
 }
 
 /**
- * Turns the Tuya plug back ON and verifies via `ack: true` that it actually
- * switched on, retrying up to `MAX_ON_RETRIES` times if Tuya swallowed the command.
- *
- * @param {number} attempt - Current 1-based attempt number.
+ * Turns the Tuya plug back ON and sends one quiet safety follow-up ON after 5s
+ * if Tuya has not emitted `ack: true` yet (prevents false ERROR spam while still
+ * protecting against dropped Tuya commands).
  */
-function ensureSwitchOn(attempt) {
+function powerOnWithSafetyFollowUp() {
   try {
-    console.log(
-      `[KVM-Switch] Powering ON "${ID_SWITCH}" (attempt ${attempt}/${MAX_ON_RETRIES})...`,
-    );
+    console.log(`[KVM-Switch] Powering ON "${ID_SWITCH}"...`);
     setState(ID_SWITCH, true, false);
 
     verifyTimer = setTimeout(() => {
@@ -56,34 +52,20 @@ function ensureSwitchOn(attempt) {
       const currentState = getState(ID_SWITCH);
       const isConfirmedOn = Boolean(currentState && currentState.val === true && currentState.ack);
 
-      if (isConfirmedOn) {
-        switchWasTurnedOff = false;
-        isRestarting = false;
-        if (existsState(ID_TRIGGER)) {
-          setState(ID_TRIGGER, false, true);
-        }
+      if (!isConfirmedOn) {
         console.log(
-          `[KVM-Switch] Successfully restarted (confirmed ON on attempt ${attempt}/${MAX_ON_RETRIES}).`,
+          `[KVM-Switch] No immediate ack from Tuya (val=${currentState?.val}, ack=${currentState?.ack}) -> sending one safety ON follow-up.`,
         );
-        return;
+        setState(ID_SWITCH, true, false);
       }
 
-      if (attempt < MAX_ON_RETRIES) {
-        console.warn(
-          `[KVM-Switch] Plug did not confirm ON yet (val=${currentState?.val}, ack=${currentState?.ack}). Retrying ON...`,
-        );
-        ensureSwitchOn(attempt + 1);
-      } else {
-        console.error(
-          `[KVM-Switch] Plug failed to confirm ON after ${MAX_ON_RETRIES} attempts (last val=${currentState?.val}, ack=${currentState?.ack}).`,
-        );
-        switchWasTurnedOff = false;
-        isRestarting = false;
-        if (existsState(ID_TRIGGER)) {
-          setState(ID_TRIGGER, false, true);
-        }
+      switchWasTurnedOff = false;
+      isRestarting = false;
+      if (existsState(ID_TRIGGER)) {
+        setState(ID_TRIGGER, false, true);
       }
-    }, VERIFY_DELAY_MS);
+      console.log("[KVM-Switch] Restart sequence completed.");
+    }, SAFETY_RESEND_DELAY_MS);
   } catch (err) {
     console.error(`[KVM-Switch] Error restoring switch power: ${err}`);
     isRestarting = false;
@@ -116,7 +98,7 @@ on({ id: ID_TRIGGER, change: "gt" }, () => {
 
     neustartTimer = setTimeout(() => {
       neustartTimer = null;
-      ensureSwitchOn(1);
+      powerOnWithSafetyFollowUp();
     }, RESET_PAUSE_MS);
   } catch (err) {
     console.error(`[KVM-Switch] Error starting power-cycle: ${err}`);

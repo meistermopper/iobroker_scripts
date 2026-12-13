@@ -11,7 +11,7 @@
 ![Language - JavaScript](https://img.shields.io/badge/Language-JavaScript-F7DF1E?logo=javascript&logoColor=black&style=flat-square)
 ![Linter - Biome](https://img.shields.io/badge/Linter-Biome-60A5FA?logo=biome&logoColor=white&style=flat-square)
 ![Editor](https://img.shields.io/badge/Editor-Antigravity%20IDE-blueviolet?style=flat-square)
-![Version](https://img.shields.io/badge/Version-4.0.8-success?style=flat-square)
+![Version](https://img.shields.io/badge/Version-4.0.9-success?style=flat-square)
 
 Dieses Repository enthält meine persönliche Sammlung von Automatisierungsskripten für ioBroker. Diese Skripte steuern verschiedene Aspekte meines Smart Homes, von der Energieoptimierung bis hin zur raumspezifischen Steuerung.
 
@@ -109,6 +109,9 @@ Die Skriptverwaltung ist aufgeteilt zwischen Entwicklung (Antigravity IDE) und L
 
 ## 📝 Changelog
 
+### [4.0.9] - 2026-12-13
+- fix(tuya): replace noisy ack-retry errors with single quiet safety ON follow-up (switch_neu_starten.js, nixie_timesync.js)
+
 ### [4.0.8] - 2026-12-13
 - fix(buero): harden KVM switch restart for Tuya plug with 10s pause and ON ack retries (switch_neu_starten.js)
 
@@ -120,8 +123,5 @@ Die Skriptverwaltung ist aufgeteilt zwischen Entwicklung (Antigravity IDE) und L
 
 ### [4.0.5] - 2026-12-13
 - feat(wohnzimmer): move nixie_timesync to energie and automate nightly Tuya plug power-cycle (nixie_timesync.js, nixie_timesync.js)
-
-### [4.0.4] - 2026-12-13
-- feat(wohnzimmer): add 15-min verbose NTP time sync and keepalive for Nixie clock (nixie_timesync.js)
 
 Ältere Einträge finden sich im [Changelog-Archiv](CHANGELOG_OLD.md).
