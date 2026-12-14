@@ -36,81 +36,108 @@ const RADIO_CONFIG = {
 
 // --- LOGIK ---
 
-on({ id: ID_SENDER_TRIGGER, change: "any", ack: false }, async (obj) => {
-  const senderKey = obj.state.val;
-  const config = RADIO_CONFIG[senderKey];
+/**
+ * Registers the central station trigger listener on `ID_SENDER_TRIGGER`.
+ */
+function registerSenderListener() {
+  on({ id: ID_SENDER_TRIGGER, change: "any", ack: false }, async (obj) => {
+    const senderKey = obj.state.val;
+    const config = RADIO_CONFIG[senderKey];
 
-  if (!config) return; // Falls der Sender nicht in der Liste ist, nichts tun
+    if (!config) return; // Falls der Sender nicht in der Liste ist, nichts tun
 
-  const now = Date.now();
-  const source = obj.state.from || "unknown";
+    const now = Date.now();
+    const source = obj.state.from || "unknown";
 
-  // Ignore rapid duplicate triggers for the same station (prevents VIS/adapter bursts)
-  if (senderKey === lastTriggeredStation && now - lastTriggeredAt < TRIGGER_COOLDOWN_MS) {
-    console.warn(
-      `[Radio] Ignored duplicate trigger for "${config.name}" within ${TRIGGER_COOLDOWN_MS}ms (from: ${source}).`,
-    );
-    return;
-  }
-  lastTriggeredStation = senderKey;
-  lastTriggeredAt = now;
-
-  // Acknowledge the trigger state so external adapters do not retry
-  setState(ID_SENDER_TRIGGER, senderKey, true);
-
-  const denonAn = getState(ID_DENON_POWER)?.val;
-  let volume = config.vol;
-  let delay = 0;
-
-  // --- FALLUNTERSCHEIDUNG ---
-
-  if (!denonAn) {
-    // FALL: Denon ist AUS (Kaltstart)
-    setState(ID_DENON_POWER, true);
-    delay = 8000; // 8 Sekunden warten, bis Denon bereit ist
-    if (config.volCold) volume = config.volCold; // Spezialfall Jazzgroove (Vol 15)
-    console.log(`[Radio] Denon Kaltstart für ${config.name} (from: ${source})`);
-  } else {
-    // FALL: Denon ist bereits AN
-    // Hinweis: hr1 schaltet sofort, andere haben im Original teils 8s delay.
-    // Wir vereinheitlichen das hier: Wenn an, dann sofort (0s).
-    delay = 0;
-    console.log(`[Radio] Denon bereits an, schalte um auf ${config.name} (from: ${source})`);
-  }
-
-  // --- AUSFÜHRUNG ---
-
-  // HEOS Befehl senden (Lautstärke & Preset)
-  const heosCmd = `set_volume&level=${volume}|play_preset&preset=${config.preset}`;
-  setStateDelayed(ID_HEOS_COMMAND, heosCmd, delay, false);
-
-  // Status-Datenpunkt setzen (mit 1 Sek. Puffer)
-  setStateDelayed(ID_RADIO_STATUS, true, 1000, false);
-
-  // Benachrichtigungen (mit Cooldown gegen Spam)
-  if (ENABLE_NOTIFY) {
-    if (senderKey !== lastNotifiedStation || now - lastNotifiedAt >= NOTIFY_COOLDOWN_MS) {
-      lastNotifiedStation = senderKey;
-      lastNotifiedAt = now;
-      const notifyMsg = `+++ Radio im Wohnzimmer läuft (${config.name}) +++`;
-      sendGlobalNotify(notifyMsg, "Radio", 1);
-    } else {
-      console.log(
-        `[Radio] Suppressed duplicate notification for "${config.name}" (cooldown active).`,
+    // Ignore rapid duplicate triggers for the same station (prevents VIS/adapter bursts)
+    if (senderKey === lastTriggeredStation && now - lastTriggeredAt < TRIGGER_COOLDOWN_MS) {
+      console.warn(
+        `[Radio] Ignored duplicate trigger for "${config.name}" within ${TRIGGER_COOLDOWN_MS}ms (from: ${source}).`,
       );
+      return;
     }
-  }
-});
+    lastTriggeredStation = senderKey;
+    lastTriggeredAt = now;
 
-// --- VOICE CONTROL TRIGGERS (ALL CONFIGURED HEOS STATIONS) ---
+    // Acknowledge the trigger state so external adapters do not retry
+    setState(ID_SENDER_TRIGGER, senderKey, true);
+
+    const denonAn = getState(ID_DENON_POWER)?.val;
+    let volume = config.vol;
+    let delay = 0;
+
+    // --- FALLUNTERSCHEIDUNG ---
+
+    if (!denonAn) {
+      // FALL: Denon ist AUS (Kaltstart)
+      setState(ID_DENON_POWER, true);
+      delay = 8000; // 8 Sekunden warten, bis Denon bereit ist
+      if (config.volCold) volume = config.volCold; // Spezialfall Jazzgroove (Vol 15)
+      console.log(`[Radio] Denon Kaltstart für ${config.name} (from: ${source})`);
+    } else {
+      // FALL: Denon ist bereits AN
+      // Hinweis: hr1 schaltet sofort, andere haben im Original teils 8s delay.
+      // Wir vereinheitlichen das hier: Wenn an, dann sofort (0s).
+      delay = 0;
+      console.log(`[Radio] Denon bereits an, schalte um auf ${config.name} (from: ${source})`);
+    }
+
+    // --- AUSFÜHRUNG ---
+
+    // HEOS Befehl senden (Lautstärke & Preset)
+    const heosCmd = `set_volume&level=${volume}|play_preset&preset=${config.preset}`;
+    setStateDelayed(ID_HEOS_COMMAND, heosCmd, delay, false);
+
+    // Status-Datenpunkt setzen (mit 1 Sek. Puffer)
+    setStateDelayed(ID_RADIO_STATUS, true, 1000, false);
+
+    // Benachrichtigungen (mit Cooldown gegen Spam)
+    if (ENABLE_NOTIFY) {
+      if (senderKey !== lastNotifiedStation || now - lastNotifiedAt >= NOTIFY_COOLDOWN_MS) {
+        lastNotifiedStation = senderKey;
+        lastNotifiedAt = now;
+        const notifyMsg = `+++ Radio im Wohnzimmer läuft (${config.name}) +++`;
+        sendGlobalNotify(notifyMsg, "Radio", 1);
+      } else {
+        console.log(
+          `[Radio] Suppressed duplicate notification for "${config.name}" (cooldown active).`,
+        );
+      }
+    }
+  });
+}
+
+// --- INITIALIZATION & VOICE CONTROL TRIGGERS ---
 
 /**
- * Creates a Google Assistant (iot.0) momentary switch state under
- * `0_userdata.0.Sprachsteuerung.Radio.<key>` for every station in `RADIO_CONFIG`
- * and forwards `true` commands to `ID_SENDER_TRIGGER`.
+ * Ensures all required `0_userdata.0` states (`sender`, `radio_status`, and
+ * all Google Assistant momentary switches under `0_userdata.0.Sprachsteuerung.Radio.*`)
+ * exist before arming event listeners.
  */
-async function initSpeechTriggers() {
+async function initRadio() {
   try {
+    await createStateAsync(ID_SENDER_TRIGGER, "", false, {
+      name: "HEOS Wohnzimmer Sender-Trigger",
+      desc: "Aktiver/gewünschter HEOS-Radiosender (Key aus RADIO_CONFIG)",
+      type: "string",
+      role: "text",
+      read: true,
+      write: true,
+      def: "",
+    });
+
+    await createStateAsync(ID_RADIO_STATUS, false, false, {
+      name: "HEOS Wohnzimmer Radio Status",
+      desc: "Zeigt an, ob HEOS-Radio im Wohnzimmer aktiv gestartet wurde",
+      type: "boolean",
+      role: "switch",
+      read: true,
+      write: true,
+      def: false,
+    });
+
+    registerSenderListener();
+
     for (const [stationKey, config] of Object.entries(RADIO_CONFIG)) {
       const speechStateId = `${SPEECH_PREFIX}.${stationKey}`;
 
@@ -148,10 +175,10 @@ async function initSpeechTriggers() {
     }
 
     console.log(
-      `[Radio] Voice triggers initialized for ${Object.keys(RADIO_CONFIG).length} HEOS stations.`,
+      `[Radio] Initialized base states and voice triggers for ${Object.keys(RADIO_CONFIG).length} HEOS stations.`,
     );
   } catch (err) {
-    console.error(`[Radio] Failed to initialize station voice triggers: ${err}`);
+    console.error(`[Radio] Failed to initialize radio states and voice triggers: ${err}`);
   }
 }
 
@@ -163,4 +190,4 @@ onStop((callback) => {
   callback();
 }, 1000);
 
-initSpeechTriggers();
+initRadio();

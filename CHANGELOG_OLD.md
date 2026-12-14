@@ -4,6 +4,9 @@ This archive contains older changelog entries for the ioBroker Script Collection
 
 ---
 
+### [4.0.6] - 2026-12-13
+- fix(wohnzimmer): verify Tuya plug ON ack with retries and extend Nixie boot wait to 45s (nixie_timesync.js)
+
 ### [4.0.5] - 2026-12-13
 - feat(wohnzimmer): move nixie_timesync to energie and automate nightly Tuya plug power-cycle (nixie_timesync.js, nixie_timesync.js)
 
