@@ -19,26 +19,46 @@ let isBlocked = false; // Die Triggersperre
 
 // --- 2. LOGIK ---
 
-// Wir triggern auf alle IDs, die im PLAYER_MAP Objekt als Keys definiert sind
-on({ id: Object.keys(PLAYER_MAP), change: "ne", val: true }, (obj) => {
-  // Falls die Sperre aktiv ist: Abbruch
-  if (isBlocked) return;
+async function init() {
+  try {
+    for (const triggerId of Object.keys(PLAYER_MAP)) {
+      const action = triggerId.split(".").pop();
+      await createStateAsync(triggerId, false, false, {
+        name: `Spotify Wohnzimmer ${action}`,
+        type: "boolean",
+        role: "button",
+        read: true,
+        write: true,
+        def: false,
+      });
+    }
 
-  // Ziel-ID aus der Map holen (basierend auf der ID, die ausgelöst hat)
-  const targetId = PLAYER_MAP[obj.id];
+    // Wir triggern auf alle IDs, die im PLAYER_MAP Objekt als Keys definiert sind
+    on({ id: Object.keys(PLAYER_MAP), change: "ne", val: true }, (obj) => {
+      // Falls die Sperre aktiv ist: Abbruch
+      if (isBlocked) return;
 
-  if (targetId) {
-    // Befehl an Chromecast senden
-    setState(targetId, true);
+      // Ziel-ID aus der Map holen (basierend auf der ID, die ausgelöst hat)
+      const targetId = PLAYER_MAP[obj.id];
 
-    // Sperre aktivieren
-    isBlocked = true;
+      if (targetId) {
+        // Befehl an Chromecast senden
+        setState(targetId, true);
 
-    // Sperre nach 100ms wieder aufheben
-    setTimeout(() => {
-      isBlocked = false;
-    }, 100);
+        // Sperre aktivieren
+        isBlocked = true;
 
-    console.log(`[Spotify] Befehl ${obj.id.split(".").pop()} an Chromecast weitergeleitet.`);
+        // Sperre nach 100ms wieder aufheben
+        setTimeout(() => {
+          isBlocked = false;
+        }, 100);
+
+        console.log(`[Spotify] Befehl ${obj.id.split(".").pop()} an Chromecast weitergeleitet.`);
+      }
+    });
+  } catch (err) {
+    console.error(`[Spotify] Initialization failed: ${err}`);
   }
-});
+}
+
+init();

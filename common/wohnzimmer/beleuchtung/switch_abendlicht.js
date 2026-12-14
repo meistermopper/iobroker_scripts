@@ -366,22 +366,39 @@ function turnOff() {
   }
 }
 
-// Initialisierung beim Skriptstart: Wenn Abendlicht bereits aktiv ist, alle Lampen & Timer sofort synchronisieren
-if (getState(ID_TRIGGER)?.val) {
-  console.log(
-    "[Abendlicht] Skriptstart bei aktivem Abendlicht: Synchronisiere Lampen und Timer...",
-  );
-  turnOn();
+// Initialisierung beim Skriptstart: Trigger-State anlegen und bei aktivem Abendlicht synchronisieren
+async function init() {
+  try {
+    await createStateAsync(ID_TRIGGER, false, false, {
+      name: "Wohnzimmer Abendlicht",
+      type: "boolean",
+      role: "switch.light",
+      read: true,
+      write: true,
+      def: false,
+    });
+
+    if (getState(ID_TRIGGER)?.val) {
+      console.log(
+        "[Abendlicht] Skriptstart bei aktivem Abendlicht: Synchronisiere Lampen und Timer...",
+      );
+      turnOn();
+    }
+
+    on({ id: ID_TRIGGER, change: "ne", ack: false }, (obj) => {
+      const sollAn = !!obj.state.val;
+      if (sollAn) {
+        turnOn();
+      } else {
+        turnOff();
+      }
+    });
+  } catch (err) {
+    console.error(`[Abendlicht] Initialization failed: ${err}`);
+  }
 }
 
-on({ id: ID_TRIGGER, change: "ne", ack: false }, (obj) => {
-  const sollAn = !!obj.state.val;
-  if (sollAn) {
-    turnOn();
-  } else {
-    turnOff();
-  }
-});
+init();
 
 // Lifecycle cleanup when script stops
 onStop((callback) => {

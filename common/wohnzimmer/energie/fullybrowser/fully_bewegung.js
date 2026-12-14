@@ -55,11 +55,28 @@ on({ id: ID_MOTION, change: "gt" }, async () => {
 });
 
 // Manueller Schalter (bleibt aktiv, egal wie spät es ist)
-on({ id: ID_HELL, change: "ne" }, (obj) => {
-  if (obj.state.val) {
-    setState(`${ID_COMMAND}screenOn`, true);
-    setState(`${ID_COMMAND}setStringSetting`, `&key=screenBrightness&value=${BRI_HOCH}`);
-  } else {
-    setState(`${ID_COMMAND}screenOff`, true);
+async function init() {
+  try {
+    await createStateAsync(ID_HELL, false, false, {
+      name: "Fully Browser Dauerhell",
+      type: "boolean",
+      role: "switch",
+      read: true,
+      write: true,
+      def: false,
+    });
+
+    on({ id: ID_HELL, change: "ne" }, (obj) => {
+      if (obj.state.val) {
+        setState(`${ID_COMMAND}screenOn`, true);
+        setState(`${ID_COMMAND}setStringSetting`, `&key=screenBrightness&value=${BRI_HOCH}`);
+      } else {
+        setState(`${ID_COMMAND}screenOff`, true);
+      }
+    });
+  } catch (err) {
+    console.error(`[Fully] Initialization failed: ${err}`);
   }
-});
+}
+
+init();

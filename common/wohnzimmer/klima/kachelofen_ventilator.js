@@ -158,6 +158,24 @@ on({ id: ID_FAN_ONLINE, change: "gt" }, (obj) => {
   }
 });
 
+// --- Initialisierung: Heizperiode-Datenpunkt sicherstellen ---
+async function init() {
+  try {
+    await createStateAsync(ID_HEIZPERIODE, isWinter(), false, {
+      name: "Heizperiode aktiv",
+      type: "boolean",
+      role: "indicator.state",
+      read: true,
+      write: true,
+      def: false,
+    });
+  } catch (err) {
+    console.error(`[Kachelofen-Ventilator] Initialization failed: ${err}`);
+  }
+}
+
+init();
+
 // --- Schedule: Nächtlicher Reset ---
 // Wird jeden Tag um 00:02 Uhr ausgeführt ("2 0 * * *")
 schedule("2 0 * * *", () => {

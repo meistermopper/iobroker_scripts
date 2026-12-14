@@ -19,22 +19,41 @@ let triggersperre = false;
 // Wir triggern auf alle im Mapping definierten Datenpunkte
 const triggerIds = Object.keys(buttonMapping).map((key) => PATH_ENTPRELLEN + key);
 
-on({ id: triggerIds, change: "ne", val: true }, (obj) => {
-  if (triggersperre) return;
+async function init() {
+  try {
+    for (const key of Object.keys(buttonMapping)) {
+      await createStateAsync(PATH_ENTPRELLEN + key, false, false, {
+        name: `VU+ Solo 4K ${key}`,
+        type: "boolean",
+        role: "button",
+        read: true,
+        write: true,
+        def: false,
+      });
+    }
 
-  // Welcher Button wurde gedrückt? (z.B. "down")
-  const buttonKey = obj.id.replace(PATH_ENTPRELLEN, "");
-  const enigmaCmd = buttonMapping[buttonKey];
+    on({ id: triggerIds, change: "ne", val: true }, (obj) => {
+      if (triggersperre) return;
 
-  if (enigmaCmd) {
-    triggersperre = true;
+      // Welcher Button wurde gedrückt? (z.B. "down")
+      const buttonKey = obj.id.replace(PATH_ENTPRELLEN, "");
+      const enigmaCmd = buttonMapping[buttonKey];
 
-    // Befehl an Enigma senden
-    setState(PATH_ENIGMA + enigmaCmd, true);
+      if (enigmaCmd) {
+        triggersperre = true;
 
-    // Sperre nach 100ms aufheben
-    setTimeout(() => {
-      triggersperre = false;
-    }, 100);
+        // Befehl an Enigma senden
+        setState(PATH_ENIGMA + enigmaCmd, true);
+
+        // Sperre nach 100ms aufheben
+        setTimeout(() => {
+          triggersperre = false;
+        }, 100);
+      }
+    });
+  } catch (err) {
+    console.error(`[VUSolo4K] Initialization failed: ${err}`);
   }
-});
+}
+
+init();

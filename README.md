@@ -8,7 +8,7 @@
 ![Language - JavaScript](https://img.shields.io/badge/Language-JavaScript-F7DF1E?logo=javascript&logoColor=black&style=flat-square)
 ![Linter - Biome](https://img.shields.io/badge/Linter-Biome-60A5FA?logo=biome&logoColor=white&style=flat-square)
 ![Editor](https://img.shields.io/badge/Editor-Antigravity%20IDE-blueviolet?style=flat-square)
-![Version](https://img.shields.io/badge/Version-4.0.11-success?style=flat-square)
+![Version](https://img.shields.io/badge/Version-4.1.0-success?style=flat-square)
 
 This repository contains my personal collection of automation scripts for ioBroker. These scripts control various aspects of my smart home, from energy optimization to room-specific controls.
 
@@ -105,6 +105,9 @@ Script management is separated between development (Antigravity IDE) and runtime
 ---
 
 ## 📝 Changelog
+
+### [4.1.0] - 2026-12-14
+- feat(wohnzimmer): auto-create all `0_userdata.0` states across 11 living room scripts (media, lighting, climate, energy) via `createStateAsync`
 
 ### [4.0.11] - 2026-12-14
 - feat(wohnzimmer): auto-create base userdata states in radio_heos (radio_heos.js)
