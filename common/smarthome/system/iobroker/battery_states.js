@@ -280,6 +280,32 @@ async function main() {
   await sendNotifications(allCritical);
 }
 
-// Alle 12 Stunden (oder manuell beim Speichern).
-schedule("0 */12 * * *", main);
-main();
+async function init() {
+  try {
+    await createStateAsync(CONFIG.dpVIS, "", false, {
+      name: "Akku-Zustands-Tabelle (HTML)",
+      type: "string",
+      role: "html",
+      read: true,
+      write: false,
+      def: "",
+    });
+
+    await createStateAsync(CONFIG.dpAlarmCount, 0, false, {
+      name: "Anzahl kritischer Akkus",
+      type: "number",
+      role: "value",
+      read: true,
+      write: false,
+      def: 0,
+    });
+
+    // Alle 12 Stunden (oder manuell beim Speichern).
+    schedule("0 */12 * * *", main);
+    await main();
+  } catch (err) {
+    console.error(`[Battery-States] Initialization failed: ${err}`);
+  }
+}
+
+init();

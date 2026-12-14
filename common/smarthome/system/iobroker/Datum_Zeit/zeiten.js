@@ -11,6 +11,54 @@ const USER_DATA_PATH = "0_userdata.0.Zeiten.";
 // Hilfsfunktion zum sauberen Formatieren von HH:mm
 const formatTime = (date) => formatDate(date, "hh:mm");
 
+const ZEITEN_STATES = [
+  "sonnenaufgang",
+  "sonnenaufgang_stunde",
+  "sonnenaufgang_minute",
+  "sonnenuntergang",
+  "tageslaenge_in_minuten_gestern",
+  "tageslaenge_in_minuten",
+  "tageslaenge",
+  "nachtlaenge_in_minuten",
+  "nachtlaenge",
+  "tageslaenge_differenz",
+  "tageslaenge_fortschritt",
+  "tageslaenge_tageslicht_in_minuten",
+  "tageslaenge_tageslicht",
+  "nachtlaenge_keinlicht",
+  "nachtlaenge_fortschritt",
+  "mondaufgang",
+  "monduntergang",
+];
+
+async function initStates() {
+  try {
+    for (const key of ZEITEN_STATES) {
+      await createStateAsync(`${BASE_PATH}${key}`, "", false, {
+        name: `Zeiten: ${key}`,
+        type: "string",
+        role: "text",
+        read: true,
+        write: false,
+        def: "",
+      });
+    }
+
+    await createStateAsync(`${USER_DATA_PATH}SolarNoon`, "", false, {
+      name: "Solar Noon",
+      type: "string",
+      role: "text",
+      read: true,
+      write: false,
+      def: "",
+    });
+  } catch (err) {
+    console.error(`[Zeiten] Initialization failed: ${err}`);
+  }
+}
+
+initStates();
+
 // --- 1. SONNENAUF- & UNTERGANG (Alle 5 Min nach der vollen Stunde) ---
 schedule("5 * * * *", () => {
   const sunrise = getAstroDate("sunrise");

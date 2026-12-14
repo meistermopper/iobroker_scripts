@@ -21,6 +21,46 @@ const GERAETE_CONFIG = [
 const PATH_COSTS = "0_userdata.0.Energie.Strompreise.";
 const PATH_PRICE = "0_userdata.0.Energie.Strompreise.akt_Preis";
 
+async function initStates() {
+  try {
+    await createStateAsync(PATH_PRICE, 0.3, false, {
+      name: "Aktueller Strompreis",
+      type: "number",
+      role: "value",
+      unit: "€/kWh",
+      read: true,
+      write: true,
+      def: 0.3,
+    });
+
+    for (const geraet of GERAETE_CONFIG) {
+      await createStateAsync(`${PATH_COSTS}${geraet.name}_heute`, 0, false, {
+        name: `Stromkosten heute: ${geraet.name}`,
+        type: "number",
+        role: "value",
+        unit: "€",
+        read: true,
+        write: false,
+        def: 0,
+      });
+    }
+
+    await createStateAsync(`${PATH_COSTS}Tag_gesamt`, 0, false, {
+      name: "Stromkosten Tag gesamt",
+      type: "number",
+      role: "value",
+      unit: "€",
+      read: true,
+      write: false,
+      def: 0,
+    });
+  } catch (err) {
+    console.error(`[Tageskosten] Initialization failed: ${err}`);
+  }
+}
+
+initStates();
+
 // 2. TÄGLICHE EINZELABRECHNUNG (23:59 Uhr)
 schedule("59 23 * * *", () => {
   const preis = getState(PATH_PRICE)?.val || 0.3;

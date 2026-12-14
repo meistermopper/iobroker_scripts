@@ -27,6 +27,24 @@ const GUARD = {
   discrepancyAlarm: false,
 };
 
+// --- 2. INITIALISIERUNG ---
+async function initStates() {
+  try {
+    await createStateAsync(CONFIG.dpAktuelleIp, "", false, {
+      name: "Aktuelle WAN IP-Adresse",
+      type: "string",
+      role: "info.ip",
+      read: true,
+      write: false,
+      def: "",
+    });
+  } catch (err) {
+    console.error(`[UniFi-Guard] Initialization failed: ${err}`);
+  }
+}
+
+initStates();
+
 // --- 3. LOGIK BLOCK A: EREIGNISSE (IP-WECHSEL & FAILOVER) ---
 
 /**

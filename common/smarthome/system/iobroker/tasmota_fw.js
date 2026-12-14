@@ -101,8 +101,25 @@ async function checkTasmotaVersion(retryCount = 0) {
   );
 }
 
-// Zeitplan: Täglich um 10:11 Uhr
-schedule("11 10 * * *", () => checkTasmotaVersion());
+async function init() {
+  try {
+    await createStateAsync(idVersionInternet, "", false, {
+      name: "Verfügbare Tasmota Firmware",
+      type: "string",
+      role: "text",
+      read: true,
+      write: false,
+      def: "",
+    });
 
-// Manueller Start beim Skriptstart
-checkTasmotaVersion();
+    // Zeitplan: Täglich um 10:11 Uhr
+    schedule("11 10 * * *", () => checkTasmotaVersion());
+
+    // Manueller Start beim Skriptstart
+    checkTasmotaVersion();
+  } catch (err) {
+    console.error(`[Tasmota-FW] Initialization failed: ${err}`);
+  }
+}
+
+init();

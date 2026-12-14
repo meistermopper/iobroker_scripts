@@ -6,25 +6,43 @@ const dpKostenZiel = "0_userdata.0.Energie.Kosten.weinklima";
 
 // --- LOGIK ---
 
-// 1. Trigger: Update bei neuem Tageswert (nach Mitternacht)
-on({ id: dpVerbrauchGestern, change: "ne" }, (obj) => {
-  const verbrauch = obj.state.val;
-  const preis = getState(dpStrompreis)?.val;
+async function init() {
+  try {
+    await createStateAsync(dpKostenZiel, 0, false, {
+      name: "Stromkosten gestern: Weinklimaschrank",
+      type: "number",
+      role: "value",
+      unit: "€",
+      read: true,
+      write: false,
+      def: 0,
+    });
 
-  if (typeof verbrauch === "number" && typeof preis === "number") {
-    const kosten = Math.round(verbrauch * preis * 100) / 100;
-    setState(dpKostenZiel, kosten, true);
-    // console.log(`Weinklima Kosten gestern: ${kosten} €`);
+    // 1. Trigger: Update bei neuem Tageswert (nach Mitternacht)
+    on({ id: dpVerbrauchGestern, change: "ne" }, (obj) => {
+      const verbrauch = obj.state.val;
+      const preis = getState(dpStrompreis)?.val;
+
+      if (typeof verbrauch === "number" && typeof preis === "number") {
+        const kosten = Math.round(verbrauch * preis * 100) / 100;
+        setState(dpKostenZiel, kosten, true);
+        // console.log(`Weinklima Kosten gestern: ${kosten} €`);
+      }
+    });
+
+    // 2. Trigger: Sofortige Neuberechnung bei Preisänderung
+    on({ id: dpStrompreis, change: "ne" }, (obj) => {
+      const verbrauch = getState(dpVerbrauchGestern)?.val;
+      const preis = obj.state.val;
+
+      if (typeof verbrauch === "number" && typeof preis === "number") {
+        const kosten = Math.round(verbrauch * preis * 100) / 100;
+        setState(dpKostenZiel, kosten, true);
+      }
+    });
+  } catch (err) {
+    console.error(`[Kosten-Weinklima] Initialization failed: ${err}`);
   }
-});
+}
 
-// 2. Trigger: Sofortige Neuberechnung bei Preisänderung
-on({ id: dpStrompreis, change: "ne" }, (obj) => {
-  const verbrauch = getState(dpVerbrauchGestern)?.val;
-  const preis = obj.state.val;
-
-  if (typeof verbrauch === "number" && typeof preis === "number") {
-    const kosten = Math.round(verbrauch * preis * 100) / 100;
-    setState(dpKostenZiel, kosten, true);
-  }
-});
+init();

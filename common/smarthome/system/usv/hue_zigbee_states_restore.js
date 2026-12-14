@@ -129,17 +129,34 @@ function sendNotification(msg) {
 
 // --- 3. EVENT-TRIGGER ---
 
-// Beobachtet den USV-Status auf Änderungen
-on({ id: CONFIG.idUPS, change: "ne" }, async (obj) => {
-  // Konvertiere Wert sicher zu Boolean (Strom weg = true)
-  const onBattery = !!obj.state.val;
+async function init() {
+  try {
+    await createStateAsync(CONFIG.idStore, "{}", false, {
+      name: "USV Hue/Zigbee Lampenstatus Snapshot",
+      type: "string",
+      role: "json",
+      read: true,
+      write: true,
+      def: "{}",
+    });
 
-  if (onBattery) {
-    // FALL 1: Stromausfall -> Sichern
-    createSnapshot();
-  } else {
-    // FALL 2: Strom zurück -> Wiederherstellen
-    // Wir warten 2 Sekunden, bis sich die Router/Gateways nach Stromrückkehr stabilisiert haben.
-    setTimeout(processPowerRestore, 2000);
+    // Beobachtet den USV-Status auf Änderungen
+    on({ id: CONFIG.idUPS, change: "ne" }, async (obj) => {
+      // Konvertiere Wert sicher zu Boolean (Strom weg = true)
+      const onBattery = !!obj.state.val;
+
+      if (onBattery) {
+        // FALL 1: Stromausfall -> Sichern
+        createSnapshot();
+      } else {
+        // FALL 2: Strom zurück -> Wiederherstellen
+        // Wir warten 2 Sekunden, bis sich die Router/Gateways nach Stromrückkehr stabilisiert haben.
+        setTimeout(processPowerRestore, 2000);
+      }
+    });
+  } catch (err) {
+    console.error(`[USV-Restore] Initialization failed: ${err}`);
   }
-});
+}
+
+init();

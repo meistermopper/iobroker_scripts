@@ -144,11 +144,28 @@ on({ id: NODE_STATUS_IDS, change: "ne" }, (obj) => {
 });
 
 // D. SERVICE-RELAIS
-on({ id: DP_SERVICE_MSG, change: "ne" }, (obj) => {
-  const msg = obj.state.val;
-  if (msg && msg !== "deleted" && msg !== "") {
-    notify("🖥️ Proxmox Service", msg, 2);
-    // Automatisches "Aufräumen" des Datenpunkts
-    setStateDelayed(DP_SERVICE_MSG, "deleted", true, 1000, false);
+async function initServiceRelay() {
+  try {
+    await createStateAsync(DP_SERVICE_MSG, "", false, {
+      name: "Proxmox Service-Meldung",
+      type: "string",
+      role: "text",
+      read: true,
+      write: true,
+      def: "",
+    });
+
+    on({ id: DP_SERVICE_MSG, change: "ne" }, (obj) => {
+      const msg = obj.state.val;
+      if (msg && msg !== "deleted" && msg !== "") {
+        notify("🖥️ Proxmox Service", msg, 2);
+        // Automatisches "Aufräumen" des Datenpunkts
+        setStateDelayed(DP_SERVICE_MSG, "deleted", true, 1000, false);
+      }
+    });
+  } catch (err) {
+    console.error(`[Master-Guard] Service relay init failed: ${err}`);
   }
-});
+}
+
+initServiceRelay();

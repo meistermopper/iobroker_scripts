@@ -35,9 +35,28 @@ function setNextSevenWeekdays() {
 // Ausführung des Skripts
 // ----------------------------------------------------------------------------------
 
-// 1. Führe die Funktion sofort einmal aus, wenn das Skript startet
-setNextSevenWeekdays();
+async function init() {
+  try {
+    for (let i = 0; i < 7; i++) {
+      await createStateAsync(`0_userdata.0.Wochentage.Tag_${i}`, "", false, {
+        name: `Wochentag +${i}`,
+        type: "string",
+        role: "text",
+        read: true,
+        write: false,
+        def: "",
+      });
+    }
 
-// 2. Führe die Funktion täglich um 00:05 Uhr erneut aus, um die Werte zu aktualisieren
-// Das ist wichtig, damit "Tag_0" immer der aktuelle Wochentag ist.
-schedule("5 0 * * *", setNextSevenWeekdays);
+    // 1. Führe die Funktion sofort einmal aus, wenn das Skript startet
+    setNextSevenWeekdays();
+
+    // 2. Führe die Funktion täglich um 00:05 Uhr erneut aus, um die Werte zu aktualisieren
+    // Das ist wichtig, damit "Tag_0" immer der aktuelle Wochentag ist.
+    schedule("5 0 * * *", setNextSevenWeekdays);
+  } catch (err) {
+    console.error(`[Wochentage] Initialization failed: ${err}`);
+  }
+}
+
+init();

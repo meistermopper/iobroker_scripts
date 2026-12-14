@@ -27,6 +27,27 @@ const zielPfad = "0_userdata.0.Energie.Verbrauch.Jahr";
 
 // --- LOGIK ---
 
+async function initStates() {
+  try {
+    for (const name of Object.keys(geraeteListe)) {
+      const speicherPfad = `${zielPfad}.${name.replace("-", "_")}`;
+      await createStateAsync(speicherPfad, 0, false, {
+        name: `Jahresverbrauch: ${name}`,
+        type: "number",
+        role: "value.energy",
+        unit: "kWh",
+        read: true,
+        write: false,
+        def: 0,
+      });
+    }
+  } catch (err) {
+    console.error(`[Jahresabschluss] Initialization failed: ${err}`);
+  }
+}
+
+initStates();
+
 // Jedes Jahr am 31.12. um 23:59:59 Uhr
 schedule("59 59 23 31 12 *", async () => {
   const reportListe = [];

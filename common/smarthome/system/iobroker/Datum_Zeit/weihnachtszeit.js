@@ -29,31 +29,48 @@ function toggleChristmasScripts(enable) {
   });
 }
 
-schedule("1 0 * * *", () => {
-  const jetzt = new Date();
-  const tag = jetzt.getDate();
-  const monat = jetzt.getMonth() + 1; // 1 = Januar, 12 = Dezember
-  const datumString = `${tag}.${monat}.${jetzt.getFullYear()}`;
+async function init() {
+  try {
+    await createStateAsync(ID_MODUS, false, false, {
+      name: "Weihnachtsmodus aktiv",
+      type: "boolean",
+      role: "indicator.state",
+      read: true,
+      write: true,
+      def: false,
+    });
 
-  const istAktiv = Boolean(getState(ID_MODUS)?.val);
+    schedule("1 0 * * *", () => {
+      const jetzt = new Date();
+      const tag = jetzt.getDate();
+      const monat = jetzt.getMonth() + 1; // 1 = Januar, 12 = Dezember
+      const datumString = `${tag}.${monat}.${jetzt.getFullYear()}`;
 
-  // --- LOGIK: START (Dezember, nach dem 7.12.) ---
-  if (monat === 12 && tag > 7 && !istAktiv) {
-    setState(ID_MODUS, true);
-    toggleChristmasScripts(true);
+      const istAktiv = Boolean(getState(ID_MODUS)?.val);
 
-    const msg = `🎄 Der Weihnachtsmodus wurde gestartet (${datumString}).`;
-    sendGlobalNotify(msg, "Weihnachtszeit", 1);
-    console.log(`[Weihnachtszeit] ${msg}`);
+      // --- LOGIK: START (Dezember, nach dem 7.12.) ---
+      if (monat === 12 && tag > 7 && !istAktiv) {
+        setState(ID_MODUS, true);
+        toggleChristmasScripts(true);
+
+        const msg = `🎄 Der Weihnachtsmodus wurde gestartet (${datumString}).`;
+        sendGlobalNotify(msg, "Weihnachtszeit", 1);
+        console.log(`[Weihnachtszeit] ${msg}`);
+      }
+
+      // --- LOGIK: ENDE (Januar, nach dem 6.1. / Heilige Drei Könige) ---
+      else if (monat === 1 && tag > 6 && istAktiv) {
+        setState(ID_MODUS, false);
+        toggleChristmasScripts(false);
+
+        const msg = `🎄 Der Weihnachtsmodus wurde beendet (${datumString}).`;
+        sendGlobalNotify(msg, "Weihnachtszeit", 1);
+        console.log(`[Weihnachtszeit] ${msg}`);
+      }
+    });
+  } catch (err) {
+    console.error(`[Weihnachtszeit] Initialization failed: ${err}`);
   }
+}
 
-  // --- LOGIK: ENDE (Januar, nach dem 6.1. / Heilige Drei Könige) ---
-  else if (monat === 1 && tag > 6 && istAktiv) {
-    setState(ID_MODUS, false);
-    toggleChristmasScripts(false);
-
-    const msg = `🎄 Der Weihnachtsmodus wurde beendet (${datumString}).`;
-    sendGlobalNotify(msg, "Weihnachtszeit", 1);
-    console.log(`[Weihnachtszeit] ${msg}`);
-  }
-});
+init();
