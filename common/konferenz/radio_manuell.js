@@ -19,6 +19,31 @@ const senderMap = {
 
 // --- LOGIK ---
 
+async function initStates() {
+  try {
+    await createStateAsync(senderDP, "", false, {
+      name: "HEOS 5 Konferenz Sender",
+      type: "string",
+      role: "text",
+      read: true,
+      write: true,
+      def: "",
+    });
+    await createStateAsync(statusDP, false, false, {
+      name: "HEOS 5 Konferenz Radio Status",
+      type: "boolean",
+      role: "switch",
+      read: true,
+      write: true,
+      def: false,
+    });
+  } catch (err) {
+    console.error(`[HEOS-Konferenz] Initialization failed: ${err}`);
+  }
+}
+
+initStates();
+
 // 1. Trigger: Wenn ein Sender ausgewählt wird
 on({ id: senderDP, change: "any" }, (obj) => {
   const senderName = obj.state.val;

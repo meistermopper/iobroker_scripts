@@ -33,6 +33,24 @@ const ID_ENTFEUCHTEN_VOTUM = "0_userdata.0.Heizen.Feuchte.Bad_unten.entfeuchten"
 let vorigesTemperaturLevel = getState(ID_SET_TEMP)?.val > 12 ? getState(ID_SET_TEMP)?.val : 21;
 let istAmEntfeuchten = false; // Status-Variable: Befinden wir uns gerade im Entfeuchtungs-Modus?
 
+// --- INITIALISIERUNG ---
+async function initStates() {
+  try {
+    await createStateAsync(ID_ENTFEUCHTEN_VOTUM, false, false, {
+      name: "Bad unten Entfeuchtung aktiv",
+      type: "boolean",
+      role: "indicator.state",
+      read: true,
+      write: false,
+      def: false,
+    });
+  } catch (err) {
+    console.error(`[Heizen-RH Bad unten] Initialization failed: ${err}`);
+  }
+}
+
+initStates();
+
 // --- HAUPTLOGIK: REAKTION AUF FEUCHTIGKEITSÄNDERUNG ---
 on({ id: ID_HUMIDITY, change: "ne" }, async (obj) => {
   const luftfeuchte = obj.state.val;

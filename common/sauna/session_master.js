@@ -87,6 +87,43 @@ const saunaMap = {
 };
 
 // =============================================================================
+// --- INITIALISIERUNG DER DATENPUNKTE ---
+// =============================================================================
+
+async function initStates() {
+  try {
+    await createStateAsync(ID_SAUNA_AKTIV, false, false, {
+      name: "Sauna läuft",
+      type: "boolean",
+      role: "indicator.working",
+      read: true,
+      write: true,
+      def: false,
+    });
+    await createStateAsync(IDS.saunaSender, "", false, {
+      name: "HEOS Sauna Sender",
+      type: "string",
+      role: "text",
+      read: true,
+      write: true,
+      def: "",
+    });
+    await createStateAsync(IDS.saunaStatus, false, false, {
+      name: "HEOS Sauna Radio Status",
+      type: "boolean",
+      role: "switch",
+      read: true,
+      write: true,
+      def: false,
+    });
+  } catch (err) {
+    console.error(`[Sauna-Master] Initialization failed: ${err}`);
+  }
+}
+
+initStates();
+
+// =============================================================================
 // --- TIMER-VERWALTUNG ---
 // =============================================================================
 

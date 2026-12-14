@@ -178,6 +178,23 @@ function lichtAus() {
 
 // --- Trigger ---
 
+async function initStates() {
+  try {
+    await createStateAsync(ID_BWM_ENABLE, true, false, {
+      name: "Bad unten Bewegungsmelder Automatik",
+      type: "boolean",
+      role: "switch",
+      read: true,
+      write: true,
+      def: true,
+    });
+  } catch (err) {
+    console.error(`[Bad Unten Licht] Initialization failed: ${err}`);
+  }
+}
+
+initStates();
+
 on({ id: ID_BWM, change: "any" }, (obj) => {
   if (timeoutGedenkpause) clearTimeout(timeoutGedenkpause);
 

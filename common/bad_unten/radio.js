@@ -60,6 +60,32 @@ function changeVolume(step) {
   setState(IDS.denonVol, newVol);
 }
 
+// --- INITIALISIERUNG ---
+async function initStates() {
+  try {
+    await createStateAsync(IDS.userSender, "", false, {
+      name: "HEOS Bad Sender",
+      type: "string",
+      role: "text",
+      read: true,
+      write: true,
+      def: "",
+    });
+    await createStateAsync(IDS.userStatus, false, false, {
+      name: "HEOS Bad Radio Status",
+      type: "boolean",
+      role: "switch",
+      read: true,
+      write: true,
+      def: false,
+    });
+  } catch (err) {
+    console.error(`[Radio Bad] Initialization failed: ${err}`);
+  }
+}
+
+initStates();
+
 // --- TRIGGER ---
 
 // 1. NACHTRUHE (Nur wenn Sauna NICHT läuft)

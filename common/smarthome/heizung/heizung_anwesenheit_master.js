@@ -34,6 +34,26 @@ const KALENDER_IDS = [
   "feiertage.0.heute.boolean",
 ];
 
+async function initProgramStates() {
+  try {
+    for (const [key, stateId] of Object.entries(PROG)) {
+      const isDefault = key === "STANDARD";
+      await createStateAsync(stateId, isDefault, false, {
+        name: `Heizungsprogramm: ${key}`,
+        type: "boolean",
+        role: "switch",
+        read: true,
+        write: true,
+        def: isDefault,
+      });
+    }
+  } catch (err) {
+    console.error(`[Heizung] Initialization failed: ${err}`);
+  }
+}
+
+initProgramStates();
+
 // --- 3. LOGIK: KALENDER -> AUTOMATISCHER STATUS ---
 on({ id: KALENDER_IDS, change: "ne" }, () => {
   const istFrei =

@@ -59,15 +59,32 @@ on({ id: ID_PING, change: "ne" }, (obj) => {
 });
 
 // TRIGGER 2: Manueller Restart-Button
-on({ id: ID_RESTART_BUTTON, val: true, change: "any" }, () => {
-  console.log("[Sauna Heos] Manueller Restart ausgelöst.");
-  isManuell = true;
+async function initRestartTrigger() {
+  try {
+    await createStateAsync(ID_RESTART_BUTTON, false, false, {
+      name: "Sauna HEOS Amp manueller Neustart",
+      type: "boolean",
+      role: "button",
+      read: true,
+      write: true,
+      def: false,
+    });
 
-  // Bestehenden Auto-Timer sofort löschen, falls vorhanden
-  if (autoRestartTimer) {
-    clearTimeout(autoRestartTimer);
-    autoRestartTimer = null;
+    on({ id: ID_RESTART_BUTTON, val: true, change: "any" }, () => {
+      console.log("[Sauna Heos] Manueller Restart ausgelöst.");
+      isManuell = true;
+
+      // Bestehenden Auto-Timer sofort löschen, falls vorhanden
+      if (autoRestartTimer) {
+        clearTimeout(autoRestartTimer);
+        autoRestartTimer = null;
+      }
+
+      performHeosRestart(true);
+    });
+  } catch (err) {
+    console.error(`[Sauna Heos] Initialization failed: ${err}`);
   }
+}
 
-  performHeosRestart(true);
-});
+initRestartTrigger();

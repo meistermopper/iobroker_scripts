@@ -38,6 +38,23 @@ let entfeuchten = false; // Status-Variable: Befinden wir uns gerade im Entfeuch
 
 // --- LOGIK ---
 
+async function initStates() {
+  try {
+    await createStateAsync(ID_FEUCHTE_HOCH, false, false, {
+      name: "Bad oben Feuchte hoch (Entfeuchtung aktiv)",
+      type: "boolean",
+      role: "indicator.state",
+      read: true,
+      write: false,
+      def: false,
+    });
+  } catch (err) {
+    console.error(`[Heizen-RH Bad oben] Initialization failed: ${err}`);
+  }
+}
+
+initStates();
+
 // --- 1. HAUPTLOGIK: REAKTION AUF FEUCHTIGKEITSÄNDERUNG ---
 on({ id: ID_HUMIDITY, change: "ne" }, async (obj) => {
   const luftfeuchte = obj.state.val;

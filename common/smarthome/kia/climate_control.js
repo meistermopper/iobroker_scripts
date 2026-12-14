@@ -22,6 +22,23 @@ const IDS = {
 
 let _timeoutDefrost;
 
+async function initStates() {
+  try {
+    await createStateAsync(IDS.klimaStatus, false, false, {
+      name: "Kia Klimatisierung Status",
+      type: "boolean",
+      role: "indicator.working",
+      read: true,
+      write: false,
+      def: false,
+    });
+  } catch (err) {
+    console.error(`[Kia-Climate] Initialization failed: ${err}`);
+  }
+}
+
+initStates();
+
 // Hilfsfunktion: Prüft ob die aktuelle Kalenderwoche gerade ist
 function istGeradeWoche() {
   const d = new Date();

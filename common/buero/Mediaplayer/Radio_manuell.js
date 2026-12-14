@@ -21,6 +21,47 @@ const STREAM_URLS = {
 
 // --- LOGIK ---
 
+async function initStates() {
+  try {
+    await createStateAsync(`${USER_DATA_BASE}.tunein`, false, false, {
+      name: "Büro Chromecast TuneIn aktiv",
+      type: "boolean",
+      role: "indicator.state",
+      read: true,
+      write: false,
+      def: false,
+    });
+    await createStateAsync(`${USER_DATA_BASE}.spotify`, false, false, {
+      name: "Büro Chromecast Spotify aktiv",
+      type: "boolean",
+      role: "indicator.state",
+      read: true,
+      write: false,
+      def: false,
+    });
+    await createStateAsync(`${USER_DATA_BASE}.radio_status`, false, false, {
+      name: "Büro Chromecast Radio Status",
+      type: "boolean",
+      role: "indicator.working",
+      read: true,
+      write: false,
+      def: false,
+    });
+    await createStateAsync(`${USER_DATA_BASE}.tunein_sender`, "", false, {
+      name: "Büro Chromecast TuneIn Sender",
+      type: "string",
+      role: "text",
+      read: true,
+      write: true,
+      def: "",
+    });
+  } catch (err) {
+    console.error(`[Büro-Chromecast] Initialization failed: ${err}`);
+  }
+}
+
+initStates();
+
 // 1. App-Status (TuneIn / Spotify) synchronisieren
 on({ id: `${CHROMECAST_ID}.status.displayName`, change: "ne" }, (obj) => {
   const appName = obj.state.val;

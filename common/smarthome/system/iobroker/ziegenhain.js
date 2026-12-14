@@ -22,34 +22,51 @@ let ziegenhainTimer = null; // Speicher für den Timer, um Mehrfach-Trigger abzu
  * TRIGGER-LOGIK
  * Reagiert, wenn der Datenpunkt auf 'true' gesetzt wird.
  */
-on({ id: ID_TRIGGER, val: true, change: "any" }, (_obj) => {
-  /**
-   * SCHUTZ VOR DOPPEL-TRIGGER (Entprellen):
-   * Falls der Befehl von Google doppelt gesendet wird oder der Datenpunkt
-   * extrem schnell flackert, löschen wir den alten Timer, falls noch einer läuft.
-   * So wird die Aktion erst nach Ablauf der Zeit nach dem LETZTEN Impuls ausgeführt.
-   */
-  if (ziegenhainTimer) clearTimeout(ziegenhainTimer);
+async function init() {
+  try {
+    await createStateAsync(ID_TRIGGER, false, false, {
+      name: "Sprach-Trigger Ziegenhain",
+      type: "boolean",
+      role: "switch",
+      read: true,
+      write: true,
+      def: false,
+    });
 
-  /**
-   * VERZÖGERUNG (3000ms):
-   * Wir warten 3 Sekunden. Das gibt dem System Zeit, sich zu beruhigen,
-   * bevor die Sprachausgabe auf allen Lautsprechern startet.
-   */
-  ziegenhainTimer = setTimeout(() => {
-    const message = "Okay, die Route nach Ziegenhain wird berechnet!";
-    const defaultVolume = 50; // Standardlautstärke für die Ansage
+    on({ id: ID_TRIGGER, val: true, change: "any" }, (_obj) => {
+      /**
+       * SCHUTZ VOR DOPPEL-TRIGGER (Entprellen):
+       * Falls der Befehl von Google doppelt gesendet wird oder der Datenpunkt
+       * extrem schnell flackert, löschen wir den alten Timer, falls noch einer läuft.
+       * So wird die Aktion erst nach Ablauf der Zeit nach dem LETZTEN Impuls ausgeführt.
+       */
+      if (ziegenhainTimer) clearTimeout(ziegenhainTimer);
 
-    sendGlobalNotify(message, "", 1, defaultVolume);
+      /**
+       * VERZÖGERUNG (3000ms):
+       * Wir warten 3 Sekunden. Das gibt dem System Zeit, sich zu beruhigen,
+       * bevor die Sprachausgabe auf allen Lautsprechern startet.
+       */
+      ziegenhainTimer = setTimeout(() => {
+        const message = "Okay, die Route nach Ziegenhain wird berechnet!";
+        const defaultVolume = 50; // Standardlautstärke für die Ansage
 
-    /**
-     * TRIGGER ZURÜCKSETZEN:
-     * Wir setzen den Datenpunkt wieder auf 'false'.
-     * Das 'ack: true' (Acknowledge) signalisiert dem System, dass der Wert
-     * vom Skript bestätigt/verarbeitet wurde.
-     */
-    setState(ID_TRIGGER, false, true);
+        sendGlobalNotify(message, "", 1, defaultVolume);
 
-    ziegenhainTimer = null; // Variable für den nächsten Durchlauf freigeben
-  }, 3000);
-});
+        /**
+         * TRIGGER ZURÜCKSETZEN:
+         * Wir setzen den Datenpunkt wieder auf 'false'.
+         * Das 'ack: true' (Acknowledge) signalisiert dem System, dass der Wert
+         * vom Skript bestätigt/verarbeitet wurde.
+         */
+        setState(ID_TRIGGER, false, true);
+
+        ziegenhainTimer = null; // Variable für den nächsten Durchlauf freigeben
+      }, 3000);
+    });
+  } catch (err) {
+    console.error(`[Ziegenhain] Initialization failed: ${err}`);
+  }
+}
+
+init();

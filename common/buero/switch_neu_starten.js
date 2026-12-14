@@ -72,39 +72,56 @@ function powerOnWithSafetyFollowUp() {
   }
 }
 
-on({ id: ID_TRIGGER, change: "gt" }, () => {
+async function init() {
   try {
-    if (isRestarting) {
-      console.warn("[KVM-Switch] Restart already in progress, ignoring duplicate trigger.");
-      return;
-    }
+    await createStateAsync(ID_TRIGGER, false, false, {
+      name: "Büro KVM-Switch Neustart",
+      type: "boolean",
+      role: "button",
+      read: true,
+      write: true,
+      def: false,
+    });
 
-    if (!existsState(ID_SWITCH)) {
-      console.error(`[KVM-Switch] Target switch state not found: ${ID_SWITCH}`);
-      if (existsState(ID_TRIGGER)) {
-        setState(ID_TRIGGER, false, true);
+    on({ id: ID_TRIGGER, change: "gt" }, () => {
+      try {
+        if (isRestarting) {
+          console.warn("[KVM-Switch] Restart already in progress, ignoring duplicate trigger.");
+          return;
+        }
+
+        if (!existsState(ID_SWITCH)) {
+          console.error(`[KVM-Switch] Target switch state not found: ${ID_SWITCH}`);
+          if (existsState(ID_TRIGGER)) {
+            setState(ID_TRIGGER, false, true);
+          }
+          return;
+        }
+
+        isRestarting = true;
+        clearAllTimers();
+
+        console.log(
+          `[KVM-Switch] Restart triggered: powering OFF "${ID_SWITCH}" for ${RESET_PAUSE_MS / 1000}s...`,
+        );
+        switchWasTurnedOff = true;
+        setState(ID_SWITCH, false, false);
+
+        neustartTimer = setTimeout(() => {
+          neustartTimer = null;
+          powerOnWithSafetyFollowUp();
+        }, RESET_PAUSE_MS);
+      } catch (err) {
+        console.error(`[KVM-Switch] Error starting power-cycle: ${err}`);
+        isRestarting = false;
       }
-      return;
-    }
-
-    isRestarting = true;
-    clearAllTimers();
-
-    console.log(
-      `[KVM-Switch] Restart triggered: powering OFF "${ID_SWITCH}" for ${RESET_PAUSE_MS / 1000}s...`,
-    );
-    switchWasTurnedOff = true;
-    setState(ID_SWITCH, false, false);
-
-    neustartTimer = setTimeout(() => {
-      neustartTimer = null;
-      powerOnWithSafetyFollowUp();
-    }, RESET_PAUSE_MS);
+    });
   } catch (err) {
-    console.error(`[KVM-Switch] Error starting power-cycle: ${err}`);
-    isRestarting = false;
+    console.error(`[KVM-Switch] Initialization failed: ${err}`);
   }
-});
+}
+
+init();
 
 onStop((callback) => {
   clearAllTimers();

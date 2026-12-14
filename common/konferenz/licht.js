@@ -96,5 +96,21 @@ schedule("30 23 * * *", () => {
   schalteKonfiBeleuchtung(false);
 });
 
-// INITIALISIERUNG: Zustand beim Start einmal prüfen
-setLichtshow(getState(ID_VITRINE_TRIGGER)?.val);
+// INITIALISIERUNG: Trigger-Datenpunkt sicherstellen und Zustand beim Start einmal prüfen
+async function init() {
+  try {
+    await createStateAsync(ID_VITRINE_TRIGGER, false, false, {
+      name: "Konferenz Vitrine Lichtshow",
+      type: "boolean",
+      role: "switch.light",
+      read: true,
+      write: true,
+      def: false,
+    });
+    setLichtshow(getState(ID_VITRINE_TRIGGER)?.val);
+  } catch (err) {
+    console.error(`[Lichtshow] Initialization failed: ${err}`);
+  }
+}
+
+init();

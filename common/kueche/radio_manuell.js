@@ -36,6 +36,65 @@ const chromeStreams = {
   ffh: "http://streams.ffh.de/radioffh/aac/playerid:RTFFHTunein/hqlivestream.aac",
 };
 
+// --- INITIALISIERUNG ---
+
+async function initStates() {
+  try {
+    await createStateAsync(heosSenderDP, "", false, {
+      name: "HEOS 5 Sender",
+      type: "string",
+      role: "text",
+      read: true,
+      write: true,
+      def: "",
+    });
+    await createStateAsync(heosStatusDP, false, false, {
+      name: "HEOS 5 Radio Status",
+      type: "boolean",
+      role: "switch",
+      read: true,
+      write: true,
+      def: false,
+    });
+    await createStateAsync(`${chromePath}.sender_tunein`, "", false, {
+      name: "Küche Chromecast TuneIn Sender",
+      type: "string",
+      role: "text",
+      read: true,
+      write: true,
+      def: "",
+    });
+    await createStateAsync(`${chromePath}.tunein`, false, false, {
+      name: "Küche Chromecast TuneIn aktiv",
+      type: "boolean",
+      role: "indicator.state",
+      read: true,
+      write: true,
+      def: false,
+    });
+    await createStateAsync(`${chromePath}.spotify`, false, false, {
+      name: "Küche Chromecast Spotify aktiv",
+      type: "boolean",
+      role: "indicator.state",
+      read: true,
+      write: false,
+      def: false,
+    });
+    await createStateAsync(`${chromePath}.radio_status`, false, false, {
+      name: "Küche Chromecast Radio Status",
+      type: "boolean",
+      role: "indicator.working",
+      read: true,
+      write: false,
+      def: false,
+    });
+  } catch (err) {
+    console.error(`[Radio-Kueche] Initialization failed: ${err}`);
+  }
+}
+
+initStates();
+
 // --- LOGIK HEOS ---
 
 on({ id: heosSenderDP, change: "any" }, (obj) => {

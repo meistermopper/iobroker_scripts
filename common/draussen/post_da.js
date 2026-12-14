@@ -17,6 +17,23 @@ const POSTKASTEN_VIS_ID = "0_userdata.0.Haushalt.Briefkasten";
 let Sperre = false;
 let _Sperre_stumm = false;
 
+async function initStates() {
+  try {
+    await createStateAsync(POSTKASTEN_VIS_ID, false, false, {
+      name: "Briefkasten voll (VIS)",
+      type: "boolean",
+      role: "indicator.state",
+      read: true,
+      write: true,
+      def: false,
+    });
+  } catch (err) {
+    console.error(`[Postkasten] Initialization failed: ${err}`);
+  }
+}
+
+initStates();
+
 /**
  * --- 3. TRIGGER: POST IST DA ---
  * Reagiert auf den Hardware-Sensor am Briefkasten.
