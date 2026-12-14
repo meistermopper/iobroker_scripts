@@ -10,7 +10,16 @@ const ID_DENON_POWER = "denon.0.main.power";
 const ID_HEOS_COMMAND = "heos.0.players.217493250.command";
 const ID_RADIO_STATUS = "0_userdata.0.heos.Wohnzimmer.radio_status";
 
+// Spam & duplicate trigger protection
+const ENABLE_NOTIFY = true; // Set to false to disable Telegram/Gotify notifications for radio switches
+const TRIGGER_COOLDOWN_MS = 3000; // Ignore duplicate triggers for the same station within 3s
+const NOTIFY_COOLDOWN_MS = 60000; // Suppress duplicate notifications for the same station within 60s
+
 const speechResetTimers = new Map();
+let lastTriggeredStation = null;
+let lastTriggeredAt = 0;
+let lastNotifiedStation = null;
+let lastNotifiedAt = 0;
 
 // Zentrale Sender-Liste (Hier kannst du einfach neue Sender hinzufügen)
 const RADIO_CONFIG = {
@@ -27,11 +36,27 @@ const RADIO_CONFIG = {
 
 // --- LOGIK ---
 
-on({ id: ID_SENDER_TRIGGER, change: "any" }, async (obj) => {
+on({ id: ID_SENDER_TRIGGER, change: "any", ack: false }, async (obj) => {
   const senderKey = obj.state.val;
   const config = RADIO_CONFIG[senderKey];
 
   if (!config) return; // Falls der Sender nicht in der Liste ist, nichts tun
+
+  const now = Date.now();
+  const source = obj.state.from || "unknown";
+
+  // Ignore rapid duplicate triggers for the same station (prevents VIS/adapter bursts)
+  if (senderKey === lastTriggeredStation && now - lastTriggeredAt < TRIGGER_COOLDOWN_MS) {
+    console.warn(
+      `[Radio] Ignored duplicate trigger for "${config.name}" within ${TRIGGER_COOLDOWN_MS}ms (from: ${source}).`,
+    );
+    return;
+  }
+  lastTriggeredStation = senderKey;
+  lastTriggeredAt = now;
+
+  // Acknowledge the trigger state so external adapters do not retry
+  setState(ID_SENDER_TRIGGER, senderKey, true);
 
   const denonAn = getState(ID_DENON_POWER)?.val;
   let volume = config.vol;
@@ -44,13 +69,13 @@ on({ id: ID_SENDER_TRIGGER, change: "any" }, async (obj) => {
     setState(ID_DENON_POWER, true);
     delay = 8000; // 8 Sekunden warten, bis Denon bereit ist
     if (config.volCold) volume = config.volCold; // Spezialfall Jazzgroove (Vol 15)
-    console.log(`[Radio] Denon Kaltstart für ${config.name}`);
+    console.log(`[Radio] Denon Kaltstart für ${config.name} (from: ${source})`);
   } else {
     // FALL: Denon ist bereits AN
     // Hinweis: hr1 schaltet sofort, andere haben im Original teils 8s delay.
     // Wir vereinheitlichen das hier: Wenn an, dann sofort (0s).
     delay = 0;
-    console.log(`[Radio] Denon bereits an, schalte um auf ${config.name}`);
+    console.log(`[Radio] Denon bereits an, schalte um auf ${config.name} (from: ${source})`);
   }
 
   // --- AUSFÜHRUNG ---
@@ -62,9 +87,19 @@ on({ id: ID_SENDER_TRIGGER, change: "any" }, async (obj) => {
   // Status-Datenpunkt setzen (mit 1 Sek. Puffer)
   setStateDelayed(ID_RADIO_STATUS, true, 1000, false);
 
-  // Benachrichtigungen
-  const notifyMsg = `+++ Radio im Wohnzimmer läuft (${config.name}) +++`;
-  sendGlobalNotify(notifyMsg, "Radio", 1);
+  // Benachrichtigungen (mit Cooldown gegen Spam)
+  if (ENABLE_NOTIFY) {
+    if (senderKey !== lastNotifiedStation || now - lastNotifiedAt >= NOTIFY_COOLDOWN_MS) {
+      lastNotifiedStation = senderKey;
+      lastNotifiedAt = now;
+      const notifyMsg = `+++ Radio im Wohnzimmer läuft (${config.name}) +++`;
+      sendGlobalNotify(notifyMsg, "Radio", 1);
+    } else {
+      console.log(
+        `[Radio] Suppressed duplicate notification for "${config.name}" (cooldown active).`,
+      );
+    }
+  }
 });
 
 // --- VOICE CONTROL TRIGGERS (ALL CONFIGURED HEOS STATIONS) ---

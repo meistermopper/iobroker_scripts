@@ -4,6 +4,9 @@ This archive contains older changelog entries for the ioBroker Script Collection
 
 ---
 
+### [4.0.5] - 2026-12-13
+- feat(wohnzimmer): move nixie_timesync to energie and automate nightly Tuya plug power-cycle (nixie_timesync.js, nixie_timesync.js)
+
 ### [4.0.4] - 2026-12-13
 - feat(wohnzimmer): add 15-min verbose NTP time sync and keepalive for Nixie clock (nixie_timesync.js)
 
