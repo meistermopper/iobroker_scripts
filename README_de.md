@@ -11,7 +11,7 @@
 ![Language - JavaScript](https://img.shields.io/badge/Language-JavaScript-F7DF1E?logo=javascript&logoColor=black&style=flat-square)
 ![Linter - Biome](https://img.shields.io/badge/Linter-Biome-60A5FA?logo=biome&logoColor=white&style=flat-square)
 ![Editor](https://img.shields.io/badge/Editor-Antigravity%20IDE-blueviolet?style=flat-square)
-![Version](https://img.shields.io/badge/Version-4.3.0-success?style=flat-square)
+![Version](https://img.shields.io/badge/Version-4.3.1-success?style=flat-square)
 
 Dieses Repository enthält meine persönliche Sammlung von Automatisierungsskripten für ioBroker. Diese Skripte steuern verschiedene Aspekte meines Smart Homes, von der Energieoptimierung bis hin zur raumspezifischen Steuerung.
 
@@ -109,6 +109,9 @@ Die Skriptverwaltung ist aufgeteilt zwischen Entwicklung (Antigravity IDE) und L
 
 ## 📝 Changelog
 
+### [4.3.1] - 2026-12-15
+- chore(wohnzimmer): reduce nixie_timesync logging to final result and errors (nixie_timesync.js)
+
 ### [4.3.0] - 2026-12-14
 - feat(rooms): Automatische Anlage aller übrigen `0_userdata.0`-Datenpunkte in 19 Raum-, Haushalts-, Sauna-, Heizungs-, KIA- und Watchdog-Skripten per `createStateAsync`
 
@@ -120,17 +123,5 @@ Die Skriptverwaltung ist aufgeteilt zwischen Entwicklung (Antigravity IDE) und L
 
 ### [4.0.11] - 2026-12-14
 - feat(wohnzimmer): auto-create base userdata states in radio_heos (radio_heos.js)
-
-### [4.0.10] - 2026-12-14
-- fix(wohnzimmer): prevent duplicate trigger and notification spam in radio_heos (radio_heos.js)
-
-### [4.0.9] - 2026-12-13
-- fix(tuya): replace noisy ack-retry errors with single quiet safety ON follow-up (switch_neu_starten.js, nixie_timesync.js)
-
-### [4.0.8] - 2026-12-13
-- fix(buero): harden KVM switch restart for Tuya plug with 10s pause and ON ack retries (switch_neu_starten.js)
-
-### [4.0.7] - 2026-12-13
-- feat(wohnzimmer): auto-power Samsung TV 5s after Harmony video activities via KEY_POWER/KEY_POWEROFF (samsung-tizen-sprachsteuerung.js)
 
 Ältere Einträge finden sich im [Changelog-Archiv](CHANGELOG_OLD.md).

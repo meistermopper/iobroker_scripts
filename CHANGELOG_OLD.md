@@ -4,6 +4,18 @@ This archive contains older changelog entries for the ioBroker Script Collection
 
 ---
 
+### [4.0.10] - 2026-12-14
+- fix(wohnzimmer): prevent duplicate trigger and notification spam in radio_heos (radio_heos.js)
+
+### [4.0.9] - 2026-12-13
+- fix(tuya): replace noisy ack-retry errors with single quiet safety ON follow-up (switch_neu_starten.js, nixie_timesync.js)
+
+### [4.0.8] - 2026-12-13
+- fix(buero): harden KVM switch restart for Tuya plug with 10s pause and ON ack retries (switch_neu_starten.js)
+
+### [4.0.7] - 2026-12-13
+- feat(wohnzimmer): auto-power Samsung TV 5s after Harmony video activities via KEY_POWER/KEY_POWEROFF (samsung-tizen-sprachsteuerung.js)
+
 ### [4.0.6] - 2026-12-13
 - fix(wohnzimmer): verify Tuya plug ON ack with retries and extend Nixie boot wait to 45s (nixie_timesync.js)
 

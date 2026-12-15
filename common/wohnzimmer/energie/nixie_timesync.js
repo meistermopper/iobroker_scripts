@@ -41,6 +41,9 @@ const CONFIG = {
 
   // Set to true temporarily to trigger a full power-cycle + sync 2s after script start
   runOnStartup: false,
+
+  // Set to true for verbose intermediate step logging (false = only final success or errors)
+  debugLog: false,
 };
 
 let isSyncRunning = false;
@@ -53,6 +56,17 @@ let retryTimer = null;
 let syncSchedule = null;
 
 // --- LOGIC ---
+
+/**
+ * Logs verbose intermediate steps only when `CONFIG.debugLog` is enabled.
+ *
+ * @param {string} message - Step message to log.
+ */
+function logDebug(message) {
+  if (CONFIG.debugLog) {
+    console.log(`[Nixie-TimeSync] ${message}`);
+  }
+}
 
 /**
  * Clears all active sequence timers.
@@ -84,8 +98,8 @@ function clearSequenceTimers() {
 function attemptHttpSync(attempt) {
   const startedAt = Date.now();
   try {
-    console.log(
-      `[Nixie-TimeSync] Sending sync request (attempt ${attempt}/${CONFIG.maxSyncRetries}) to ${CONFIG.syncUrl}...`,
+    logDebug(
+      `Sending sync request (attempt ${attempt}/${CONFIG.maxSyncRetries}) to ${CONFIG.syncUrl}...`,
     );
 
     httpGet(CONFIG.syncUrl, { timeout: CONFIG.timeoutMs }, (err, response) => {
@@ -128,7 +142,7 @@ function attemptHttpSync(attempt) {
  */
 function powerOnAndBoot() {
   try {
-    console.log(`[Nixie-TimeSync] Powering ON "${CONFIG.plugStateId}"...`);
+    logDebug(`Powering ON "${CONFIG.plugStateId}"...`);
     setState(CONFIG.plugStateId, true, false);
 
     plugVerifyTimer = setTimeout(() => {
@@ -137,16 +151,16 @@ function powerOnAndBoot() {
       const isConfirmedOn = Boolean(currentState && currentState.val === true && currentState.ack);
 
       if (!isConfirmedOn) {
-        console.log(
-          `[Nixie-TimeSync] No immediate ack from Tuya (val=${currentState?.val}, ack=${currentState?.ack}) -> sending one safety ON follow-up.`,
+        logDebug(
+          `No immediate ack from Tuya (val=${currentState?.val}, ack=${currentState?.ack}) -> sending one safety ON follow-up.`,
         );
         setState(CONFIG.plugStateId, true, false);
       } else {
-        console.log("[Nixie-TimeSync] Plug confirmed ON (ack: true).");
+        logDebug("Plug confirmed ON (ack: true).");
       }
 
       plugWasTurnedOff = false;
-      console.log(`[Nixie-TimeSync] Waiting ${CONFIG.bootWaitMs / 1000}s for ESP WiFi boot...`);
+      logDebug(`Waiting ${CONFIG.bootWaitMs / 1000}s for ESP WiFi boot...`);
       bootTimer = setTimeout(() => {
         bootTimer = null;
         attemptHttpSync(1);
@@ -176,8 +190,8 @@ function runNixieSyncSequence() {
     isSyncRunning = true;
     clearSequenceTimers();
 
-    console.log(
-      `[Nixie-TimeSync] Starting nightly sync: powering OFF "${CONFIG.plugStateId}" for ${CONFIG.powerOffDurationMs / 1000}s...`,
+    logDebug(
+      `Starting nightly sync: powering OFF "${CONFIG.plugStateId}" for ${CONFIG.powerOffDurationMs / 1000}s...`,
     );
     plugWasTurnedOff = true;
     setState(CONFIG.plugStateId, false, false);
