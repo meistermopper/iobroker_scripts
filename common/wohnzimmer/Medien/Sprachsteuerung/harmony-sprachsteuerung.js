@@ -368,9 +368,10 @@ function registerListeners() {
                 for (const cmdId of activity.onStartCommands) {
                   if (existsState(cmdId)) {
                     logDebug(
-                      `Activity "${activity.displayName}" running -> triggering ${cmdId} = true`,
+                      `Activity "${activity.displayName}" running -> triggering ${cmdId} = 250`,
                     );
-                    setState(cmdId, true, false);
+                    // ioBroker.harmony device button states expect a press duration in ms (number)
+                    setState(cmdId, 250, false);
                   } else {
                     console.warn(`[Harmony-Sprache] Follow-up command state not found: ${cmdId}`);
                   }

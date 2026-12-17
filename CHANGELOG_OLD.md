@@ -4,6 +4,9 @@ This archive contains older changelog entries for the ioBroker Script Collection
 
 ---
 
+### [4.1.0] - 2026-12-14
+- feat(wohnzimmer): auto-create all `0_userdata.0` states across 11 living room scripts (media, lighting, climate, energy) via `createStateAsync`
+
 ### [4.0.11] - 2026-12-14
 - feat(wohnzimmer): auto-create base userdata states in radio_heos (radio_heos.js)
 

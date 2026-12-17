@@ -8,7 +8,7 @@
 ![Language - JavaScript](https://img.shields.io/badge/Language-JavaScript-F7DF1E?logo=javascript&logoColor=black&style=flat-square)
 ![Linter - Biome](https://img.shields.io/badge/Linter-Biome-60A5FA?logo=biome&logoColor=white&style=flat-square)
 ![Editor](https://img.shields.io/badge/Editor-Antigravity%20IDE-blueviolet?style=flat-square)
-![Version](https://img.shields.io/badge/Version-4.3.2-success?style=flat-square)
+![Version](https://img.shields.io/badge/Version-4.3.3-success?style=flat-square)
 
 This repository contains my personal collection of automation scripts for ioBroker. These scripts control various aspects of my smart home, from energy optimization to room-specific controls.
 
@@ -106,6 +106,9 @@ Script management is separated between development (Antigravity IDE) and runtime
 
 ## 📝 Changelog
 
+### [4.3.3] - 2026-12-17
+- fix(wohnzimmer): pass numeric press duration (250ms) to Harmony PowerOn state (harmony-sprachsteuerung.js)
+
 ### [4.3.2] - 2026-12-17
 - feat(wohnzimmer): trigger Google-Media_Player.PowerOn when Chromecast_Video starts (harmony-sprachsteuerung.js)
 
@@ -117,8 +120,5 @@ Script management is separated between development (Antigravity IDE) and runtime
 
 ### [4.2.0] - 2026-12-14
 - feat(system): auto-create all `0_userdata.0` states across 13 system, date/time, and energy-cost scripts via `createStateAsync`
-
-### [4.1.0] - 2026-12-14
-- feat(wohnzimmer): auto-create all `0_userdata.0` states across 11 living room scripts (media, lighting, climate, energy) via `createStateAsync`
 
 Older entries can be found in the [Changelog Archive](CHANGELOG_OLD.md).
