@@ -55,10 +55,15 @@ const CONFIG = {
   // im stabilen Dauerbetrieb bei Bedarf auf false stellen).
   debugLog: true,
 
+  // Delay (ms) after a Harmony activity reaches status 2 (running) before sending
+  // any optional follow-up device commands (e.g. waking Google Media Player)
+  onStartCommandDelayMs: 1000,
+
   // Liste aller Harmony-Aktivitäten, die per Sprache steuerbar sein sollen.
-  // - harmonyName:  Exakter State-Name unter harmony.0.Harmony_Wozi.activities
-  // - userdataName: State-Name unter 0_userdata.0.Sprachsteuerung.Harmony
-  // - displayName:  Lesbarer Name im ioBroker-Objektbaum
+  // - harmonyName:     Exakter State-Name unter harmony.0.Harmony_Wozi.activities
+  // - userdataName:    State-Name unter 0_userdata.0.Sprachsteuerung.Harmony
+  // - displayName:     Lesbarer Name im ioBroker-Objektbaum
+  // - onStartCommands: Optional list of Harmony button state IDs triggered once the activity is running
   activities: [
     { harmonyName: "Bluray", userdataName: "Bluray", displayName: "Bluray" },
     {
@@ -70,6 +75,7 @@ const CONFIG = {
       harmonyName: "Chromecast_Video",
       userdataName: "Chromecast_Video",
       displayName: "Chromecast Video",
+      onStartCommands: ["harmony.0.Harmony_Wozi.Google-Media_Player.PowerOn"],
     },
     { harmonyName: "Online_Music", userdataName: "Online_Music", displayName: "Online Musik" },
     {
@@ -92,6 +98,9 @@ const lastCommandTimestamps = new Map();
 // gerade beschäftigt war. So kann ein neuer Befehl einen alten Wartevorgang
 // sauber abbrechen.
 let pendingHubRetryTimer = null;
+
+// Tracks delayed follow-up command timers per activity for clean onStop() teardown
+const pendingStartCommandTimers = new Map();
 
 // Vollständige IDs der zentralen Hub-Status-Datenpunkte
 const HUB_CURRENT_STATUS_ID = `${CONFIG.harmonyActivitiesPrefix}.currentStatus`;
@@ -339,9 +348,37 @@ function registerListeners() {
     // Richtung B: Status-Rückmeldung vom Harmony Hub (Fernbedienung / VIS)
     // --------------------------------------------------------------------
     if (existsState(harmonyLevelId)) {
-      on({ id: harmonyLevelId, change: "ne" }, () => {
+      on({ id: harmonyLevelId, change: "ne" }, (obj) => {
         try {
           syncUserdataFromHarmony(activity);
+
+          // Optional follow-up device commands once the activity reaches status 2 (running)
+          if (activity.onStartCommands?.length) {
+            const level = Number(obj.state?.val);
+            if (pendingStartCommandTimers.has(activity.harmonyName)) {
+              clearTimeout(pendingStartCommandTimers.get(activity.harmonyName));
+              pendingStartCommandTimers.delete(activity.harmonyName);
+            }
+
+            if (level === 2) {
+              const timer = setTimeout(() => {
+                pendingStartCommandTimers.delete(activity.harmonyName);
+                if (Number(getState(harmonyLevelId)?.val) !== 2) return;
+
+                for (const cmdId of activity.onStartCommands) {
+                  if (existsState(cmdId)) {
+                    logDebug(
+                      `Activity "${activity.displayName}" running -> triggering ${cmdId} = true`,
+                    );
+                    setState(cmdId, true, false);
+                  } else {
+                    console.warn(`[Harmony-Sprache] Follow-up command state not found: ${cmdId}`);
+                  }
+                }
+              }, CONFIG.onStartCommandDelayMs);
+              pendingStartCommandTimers.set(activity.harmonyName, timer);
+            }
+          }
         } catch (err) {
           console.error(`[Harmony-Sprache] Fehler beim Sync von "${activity.displayName}": ${err}`);
         }
@@ -401,6 +438,10 @@ async function init() {
 // Beim Stoppen oder Neustarten des Skripts offene Timer sauber aufräumen
 onStop((callback) => {
   clearPendingRetryTimer();
+  for (const timer of pendingStartCommandTimers.values()) {
+    clearTimeout(timer);
+  }
+  pendingStartCommandTimers.clear();
   console.log("[Harmony-Sprache] Skript gestoppt, Timer aufgeräumt.");
   callback();
 }, 1000);

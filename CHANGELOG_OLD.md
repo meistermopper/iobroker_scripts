@@ -4,6 +4,9 @@ This archive contains older changelog entries for the ioBroker Script Collection
 
 ---
 
+### [4.0.11] - 2026-12-14
+- feat(wohnzimmer): auto-create base userdata states in radio_heos (radio_heos.js)
+
 ### [4.0.10] - 2026-12-14
 - fix(wohnzimmer): prevent duplicate trigger and notification spam in radio_heos (radio_heos.js)
 
