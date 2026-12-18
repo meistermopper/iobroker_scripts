@@ -10,10 +10,10 @@
 // --- 1. KONFIGURATION ---
 const IDS = {
   presence: "alias.0.garderobe.bwm.PRESENCE_DETECTION_STATE",
-  power: "govee-smart.0.devices.h6008_8cda.control.power",
-  brightness: "govee-smart.0.devices.h6008_8cda.control.brightness",
-  colorRgb: "govee-smart.0.devices.h6008_8cda.control.color_rgb",
-  colorTemp: "govee-smart.0.devices.h6008_8cda.control.color_temperature",
+  power: "govee-smart.0.devices.h6008-8cda.control.power",
+  brightness: "govee-smart.0.devices.h6008-8cda.control.brightness",
+  colorRgb: "govee-smart.0.devices.h6008-8cda.control.color_rgb",
+  colorTemp: "govee-smart.0.devices.h6008-8cda.control.color_temperature",
 };
 
 // Parameter für Tag & Nacht
