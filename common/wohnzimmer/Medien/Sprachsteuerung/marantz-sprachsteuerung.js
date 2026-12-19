@@ -31,8 +31,8 @@ const CONFIG = {
   // Auto-reset delay (ms) for momentary buttons (Lauter / Leiser)
   buttonResetDelayMs: 500,
 
-  // Verbose info logging (set to false once tested)
-  debugLog: true,
+  // Verbose info logging (false in production; errors and warnings remain active)
+  debugLog: false,
 };
 
 const VOL_UP_ID = `${CONFIG.userdataPrefix}.Lauter`;

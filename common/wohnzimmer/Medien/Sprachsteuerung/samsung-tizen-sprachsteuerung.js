@@ -71,8 +71,8 @@ const CONFIG = {
   // bevor der 0_userdata.0-Schalter wieder auf false (ack: true) zurückspringt.
   buttonResetDelayMs: 1000,
 
-  // Ausführliche Log-Ausgaben im ioBroker-Log (zum Testen true, später gerne false)
-  debugLog: true,
+  // Ausführliche Log-Ausgaben im ioBroker-Log (zum Testen true, im Dauerbetrieb false)
+  debugLog: false,
 
   // Optionale Taster-Befehle (standardmäßig leer, damit nichts Ungefragtes
   // angelegt wird). Bei Bedarf einfach die gewünschten Zeilen einkommentieren:

@@ -52,8 +52,8 @@ const CONFIG = {
   maxHubBusyRetries: 5,
 
   // Ausführliche Log-Ausgaben im ioBroker-Log (zum Testen auf true lassen,
-  // im stabilen Dauerbetrieb bei Bedarf auf false stellen).
-  debugLog: true,
+  // im stabilen Dauerbetrieb auf false)
+  debugLog: false,
 
   // Delay (ms) after a Harmony activity reaches status 2 (running) before sending
   // any optional follow-up device commands (e.g. waking Google Media Player)
