@@ -51,7 +51,7 @@ const CONFIG = {
 
   // Delay (ms) before waking Samsung TV after a Harmony video activity starts
   // so HDMI 3 already carries a stable signal
-  harmonyTvOnDelayMs: 5000,
+  harmonyTvOnDelayMs: 7000,
 
   // Debounce (ms) before powering OFF the TV when a video activity ends
   // (prevents turning off the screen during direct Video -> Video transitions)
@@ -195,7 +195,7 @@ function clearHarmonyTvTimers() {
 
 /**
  * Handles Harmony video activity state transitions:
- * - Off/Audio -> Video: waits 5s (for HDMI 3 signal) then sends KEY_POWER once.
+ * - Off/Audio -> Video: waits 7s (for HDMI 3 signal) then sends KEY_POWER once.
  * - Video -> Video: keeps TV on without re-toggling KEY_POWER.
  * - Video -> Off/Audio: debounces 4s (to ignore Video -> Video handovers), then sends KEY_POWEROFF.
  */
@@ -229,7 +229,9 @@ function handleHarmonyVideoChange() {
   if (harmonyTvOnTimer) {
     clearTimeout(harmonyTvOnTimer);
     harmonyTvOnTimer = null;
-    logDebug("Harmony video activity stopped before 5s delay -> cancelled TV power-on.");
+    logDebug(
+      `Harmony video activity stopped before ${CONFIG.harmonyTvOnDelayMs / 1000}s delay -> cancelled TV power-on.`,
+    );
   }
 
   if (isTvExpectedOn && !harmonyTvOffTimer) {

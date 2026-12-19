@@ -4,6 +4,9 @@ This archive contains older changelog entries for the ioBroker Script Collection
 
 ---
 
+### [4.3.0] - 2026-12-14
+- feat(rooms): auto-create all remaining `0_userdata.0` states across 19 room, household, sauna, heating, KIA and watchdog scripts via `createStateAsync`
+
 ### [4.2.0] - 2026-12-14
 - feat(system): auto-create all `0_userdata.0` states across 13 system, date/time, and energy-cost scripts via `createStateAsync`
 
