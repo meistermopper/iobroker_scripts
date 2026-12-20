@@ -11,7 +11,7 @@
 ![Language - JavaScript](https://img.shields.io/badge/Language-JavaScript-F7DF1E?logo=javascript&logoColor=black&style=flat-square)
 ![Linter - Biome](https://img.shields.io/badge/Linter-Biome-60A5FA?logo=biome&logoColor=white&style=flat-square)
 ![Editor](https://img.shields.io/badge/Editor-Antigravity%20IDE-blueviolet?style=flat-square)
-![Version](https://img.shields.io/badge/Version-4.3.6-success?style=flat-square)
+![Version](https://img.shields.io/badge/Version-4.3.7-success?style=flat-square)
 
 Dieses Repository enthält meine persönliche Sammlung von Automatisierungsskripten für ioBroker. Diese Skripte steuern verschiedene Aspekte meines Smart Homes, von der Energieoptimierung bis hin zur raumspezifischen Steuerung.
 
@@ -109,6 +109,9 @@ Die Skriptverwaltung ist aufgeteilt zwischen Entwicklung (Antigravity IDE) und L
 
 ## 📝 Changelog
 
+### [4.3.7] - 2026-12-20
+- fix(wohnzimmer): prevent goldenHour vs lux ping-pong loop in musiklicht (musiklicht.js)
+
 ### [4.3.6] - 2026-12-19
 - chore(wohnzimmer): disable verbose debug logging in voice control scripts (harmony-sprachsteuerung.js, marantz-sprachsteuerung.js, samsung-tizen-sprachsteuerung.js)
 
@@ -120,8 +123,5 @@ Die Skriptverwaltung ist aufgeteilt zwischen Entwicklung (Antigravity IDE) und L
 
 ### [4.3.3] - 2026-12-17
 - fix(wohnzimmer): pass numeric press duration (250ms) to Harmony PowerOn state (harmony-sprachsteuerung.js)
-
-### [4.3.2] - 2026-12-17
-- feat(wohnzimmer): trigger Google-Media_Player.PowerOn when Chromecast_Video starts (harmony-sprachsteuerung.js)
 
 Ältere Einträge finden sich im [Changelog-Archiv](CHANGELOG_OLD.md).

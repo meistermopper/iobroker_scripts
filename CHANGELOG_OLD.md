@@ -4,6 +4,9 @@ This archive contains older changelog entries for the ioBroker Script Collection
 
 ---
 
+### [4.3.2] - 2026-12-17
+- feat(wohnzimmer): trigger Google-Media_Player.PowerOn when Chromecast_Video starts (harmony-sprachsteuerung.js)
+
 ### [4.3.1] - 2026-12-15
 - chore(wohnzimmer): reduce nixie_timesync logging to final result and errors (nixie_timesync.js)
 
