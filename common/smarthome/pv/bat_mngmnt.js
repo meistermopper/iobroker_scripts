@@ -102,6 +102,7 @@ function completeBalancing(wasScheduledCycle) {
     );
   } else {
     console.log("[Batterie] Natürliches 2h-Balancing bei >= 99% SoC registriert.");
+    notify("✅ Natürliches Zell-Balancing (2 h @ >= 99 %) abgeschlossen.", false, 1);
   }
 }
 
@@ -112,9 +113,13 @@ function startBalancingHoldTimer() {
   if (balancingHoldTimer) return;
 
   const isScheduled = Boolean(getState(IDS.balancingActive)?.val);
+  const currentSoc = Number(getState(IDS.batSoc)?.val ?? 0);
   console.log(
-    `[Batterie] SoC >= 99% erreicht -> starte 2h-Balancing-Haltezeit (geplant: ${isScheduled}).`,
+    `[Batterie] SoC >= 99% erreicht (${currentSoc}%) -> starte 2h-Balancing-Haltezeit (geplant: ${isScheduled}).`,
   );
+  if (isScheduled) {
+    notify(`🔋 Speicher bei ${currentSoc} %: 2-stündiges Zell-Balancing gestartet.`, false, 1);
+  }
 
   balancingHoldTimer = setTimeout(() => {
     balancingHoldTimer = null;
@@ -258,6 +263,11 @@ async function init() {
       armBalancingSafetyTimer();
       console.log(
         `[Batterie] Laufende 100%-Ladung erkannt (SoC ${currentSoc}%, MinSoC ${currentMinSoc}%) -> übernehme 2h-Balancing & anschließenden Reset auf ${getSeasonalMinSoc()}%.`,
+      );
+      notify(
+        `🔋 Laufende 100-%-Ladung erkannt (${currentSoc} %): Übernehme 2h-Balancing & anschließenden Reset auf ${getSeasonalMinSoc()} %.`,
+        false,
+        1,
       );
       if (currentSoc >= 99) {
         startBalancingHoldTimer();

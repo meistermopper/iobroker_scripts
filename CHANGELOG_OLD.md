@@ -4,6 +4,9 @@ This archive contains older changelog entries for the ioBroker Script Collection
 
 ---
 
+### [4.3.4] - 2026-12-18
+- fix(haushalt): update Govee H6008 device ID to hyphenated format (h6008-8cda) (garderobenlicht.js)
+
 ### [4.3.3] - 2026-12-17
 - fix(wohnzimmer): pass numeric press duration (250ms) to Harmony PowerOn state (harmony-sprachsteuerung.js)
 
