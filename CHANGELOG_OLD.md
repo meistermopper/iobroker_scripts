@@ -4,6 +4,9 @@ This archive contains older changelog entries for the ioBroker Script Collection
 
 ---
 
+### [4.3.3] - 2026-12-17
+- fix(wohnzimmer): pass numeric press duration (250ms) to Harmony PowerOn state (harmony-sprachsteuerung.js)
+
 ### [4.3.2] - 2026-12-17
 - feat(wohnzimmer): trigger Google-Media_Player.PowerOn when Chromecast_Video starts (harmony-sprachsteuerung.js)
 
