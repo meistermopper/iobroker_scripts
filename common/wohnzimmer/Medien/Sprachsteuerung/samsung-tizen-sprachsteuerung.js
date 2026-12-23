@@ -55,7 +55,7 @@ const CONFIG = {
 
   // Debounce (ms) before powering OFF the TV when a video activity ends
   // (prevents turning off the screen during direct Video -> Video transitions)
-  harmonyTvOffDebounceMs: 4000,
+  harmonyTvOffDebounceMs: 5500,
 
   // Ziel-Ordner für die Sprachsteuerungs-Schalter unter 0_userdata.0
   userdataPrefix: "0_userdata.0.Sprachsteuerung.Samsung",

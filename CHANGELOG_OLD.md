@@ -4,6 +4,9 @@ This archive contains older changelog entries for the ioBroker Script Collection
 
 ---
 
+### [4.3.8] - 2026-12-22
+- feat(pv): rename batterie_voll to bat_mngmnt and add 21-day winter balancing (bat_mngmnt.js, batterie_voll.js)
+
 ### [4.3.7] - 2026-12-20
 - fix(wohnzimmer): prevent goldenHour vs lux ping-pong loop in musiklicht (musiklicht.js)
 

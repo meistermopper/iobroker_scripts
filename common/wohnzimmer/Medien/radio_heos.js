@@ -10,7 +10,14 @@ const ID_DENON_POWER = "denon.0.main.power";
 const ID_HEOS_COMMAND = "heos.0.players.217493250.command";
 const ID_RADIO_STATUS = "0_userdata.0.heos.Wohnzimmer.radio_status";
 const HARMONY_ACTIVITIES_PREFIX = "harmony.0.Harmony_Wozi.activities";
-const HARMONY_VIDEO_ACTIVITIES = ["SAT_TV", "Bluray", "Chromecast_Video"];
+const HARMONY_ONLINE_MUSIC_LEVEL = `${HARMONY_ACTIVITIES_PREFIX}.Online_Music`;
+const HARMONY_OTHER_ACTIVITIES = [
+  "SAT_TV",
+  "Bluray",
+  "Chromecast_Video",
+  "Chromecast_Musik",
+  "Plattenspieler",
+];
 const HARMONY_ONLINE_MUSIC_SWITCH = "0_userdata.0.Sprachsteuerung.Harmony.Online_Music";
 
 // Spam & duplicate trigger protection
@@ -41,27 +48,50 @@ const RADIO_CONFIG = {
 // --- LOGIK ---
 
 /**
- * Checks whether any Harmony video activity (SAT_TV, Bluray, Chromecast_Video)
- * is currently starting (1) or running (2).
+ * Checks whether Harmony `Online_Music` is currently starting (1) or running (2).
  *
- * @returns {boolean} True if a video activity is active.
+ * @returns {boolean} True if Online_Music is active.
  */
-function isAnyHarmonyVideoActive() {
-  for (const act of HARMONY_VIDEO_ACTIVITIES) {
-    const id = `${HARMONY_ACTIVITIES_PREFIX}.${act}`;
-    if (!existsState(id)) continue;
-    const level = Number(getState(id)?.val);
-    if (level === 1 || level === 2) {
-      return true;
-    }
-  }
-  return false;
+function isOnlineMusicActive() {
+  if (!existsState(HARMONY_ONLINE_MUSIC_LEVEL)) return false;
+  const level = Number(getState(HARMONY_ONLINE_MUSIC_LEVEL)?.val);
+  return level === 1 || level === 2;
 }
 
 /**
- * Registers the central station trigger listener on `ID_SENDER_TRIGGER`.
+ * Registers the central station trigger listener on `ID_SENDER_TRIGGER` as well as
+ * reset listeners for `ID_RADIO_STATUS`.
  */
 function registerSenderListener() {
+  // Reset radio_status when Marantz powers off
+  if (existsState(ID_DENON_POWER)) {
+    on({ id: ID_DENON_POWER, change: "ne" }, (obj) => {
+      if (!obj.state?.val) {
+        setState(ID_RADIO_STATUS, false, true);
+      }
+    });
+  }
+
+  // Reset radio_status when Online_Music stops
+  if (existsState(HARMONY_ONLINE_MUSIC_LEVEL)) {
+    on({ id: HARMONY_ONLINE_MUSIC_LEVEL, change: "ne" }, (obj) => {
+      if (Number(obj.state?.val) === 0) {
+        setState(ID_RADIO_STATUS, false, true);
+      }
+    });
+  }
+
+  // Reset radio_status when switching to any other Harmony activity
+  for (const act of HARMONY_OTHER_ACTIVITIES) {
+    const levelId = `${HARMONY_ACTIVITIES_PREFIX}.${act}`;
+    if (!existsState(levelId)) continue;
+    on({ id: levelId, change: "ne" }, (obj) => {
+      const level = Number(obj.state?.val);
+      if (level === 1 || level === 2) {
+        setState(ID_RADIO_STATUS, false, true);
+      }
+    });
+  }
   on({ id: ID_SENDER_TRIGGER, change: "any", ack: false }, async (obj) => {
     const senderKey = obj.state.val;
     const config = RADIO_CONFIG[senderKey];
@@ -92,23 +122,25 @@ function registerSenderListener() {
     // --- FALLUNTERSCHEIDUNG ---
 
     if (!denonAn) {
-      // FALL: Denon ist AUS (Kaltstart)
-      setState(ID_DENON_POWER, true);
+      // FALL: Denon ist AUS (Kaltstart) -> über Harmony Online_Music starten (TV bleibt aus, Marantz + Harmony synchron)
+      if (existsState(HARMONY_ONLINE_MUSIC_SWITCH)) {
+        setState(HARMONY_ONLINE_MUSIC_SWITCH, true, false);
+      } else {
+        setState(ID_DENON_POWER, true);
+      }
       delay = 8000; // 8 Sekunden warten, bis Denon bereit ist
       if (config.volCold) volume = config.volCold; // Spezialfall Jazzgroove (Vol 15)
-      console.log(`[Radio] Denon Kaltstart für ${config.name} (from: ${source})`);
-    } else if (isAnyHarmonyVideoActive() && existsState(HARMONY_ONLINE_MUSIC_SWITCH)) {
-      // FALL: Eine Harmony-Video-Aktivität läuft -> auf Online_Music wechseln, damit TV ausgeht
-      // und Marantz eingeschaltet auf HEOS/Netzwerk bleibt (3s Puffer gegen Input-Überschneidung)
+      console.log(`[Radio] Denon Kaltstart über Online_Music für ${config.name} (from: ${source})`);
+    } else if (!isOnlineMusicActive() && existsState(HARMONY_ONLINE_MUSIC_SWITCH)) {
+      // FALL: Denon läuft, aber Harmony steht nicht auf Online_Music (z. B. SAT_TV / Bluray / Chromecast_Video)
+      // -> auf Online_Music wechseln, damit TV ausgeht und Marantz auf HEOS/Stereo bleibt
       setState(HARMONY_ONLINE_MUSIC_SWITCH, true, false);
       delay = 3000;
       console.log(
-        `[Radio] Harmony Video-Aktivität aktiv -> wechsle auf Online_Music (TV aus) und schalte auf ${config.name} (from: ${source})`,
+        `[Radio] Wechsle Harmony auf Online_Music (TV aus) und schalte auf ${config.name} (from: ${source})`,
       );
     } else {
-      // FALL: Denon ist bereits AN
-      // Hinweis: hr1 schaltet sofort, andere haben im Original teils 8s delay.
-      // Wir vereinheitlichen das hier: Wenn an, dann sofort (0s).
+      // FALL: Denon ist bereits AN und Online_Music aktiv -> sofort umschalten
       delay = 0;
       console.log(`[Radio] Denon bereits an, schalte um auf ${config.name} (from: ${source})`);
     }
@@ -120,7 +152,7 @@ function registerSenderListener() {
     setStateDelayed(ID_HEOS_COMMAND, heosCmd, delay, true);
 
     // Status-Datenpunkt setzen (mit 1 Sek. Puffer)
-    setStateDelayed(ID_RADIO_STATUS, true, 1000, true);
+    setStateDelayed(ID_RADIO_STATUS, true, true, 1000, true);
 
     // Benachrichtigungen (mit Cooldown gegen Spam)
     if (ENABLE_NOTIFY) {

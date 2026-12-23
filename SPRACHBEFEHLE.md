@@ -12,15 +12,15 @@ Gesteuert über [harmony-sprachsteuerung.js](common/wohnzimmer/Medien/Sprachsteu
 
 | Harmony-Aktivität | Sprachbefehl (Beispiel) | Datenpunkt (`0_userdata.0.Sprachsteuerung.Harmony.*`) | Was passiert beim **Einschalten**? | Was passiert beim **Ausschalten**? |
 |---|---|---|---|---|
-| **SAT TV** | *„Schalte SAT TV ein / aus“* | `SAT_TV` | Marantz + SAT-Receiver starten, richtiger HDMI-Eingang wird gewählt. Nach **7 s** schaltet ioBroker automatisch den **Samsung TV** (`KEY_POWER`) ein. | Harmony beendet alle Geräte. Nach **4 s** Entprellzeit schaltet ioBroker den **Samsung TV** (`KEY_POWEROFF`) aus. |
-| **Bluray** | *„Schalte Bluray ein / aus“* | `Bluray` | Marantz + Pioneer Blu-ray-Player starten. Nach **7 s** schaltet ioBroker den **Samsung TV** (`KEY_POWER`) ein. | Harmony beendet alle Geräte. Nach **4 s** schaltet ioBroker den **Samsung TV** (`KEY_POWEROFF`) aus. |
-| **Chromecast Video** | *„Schalte Chromecast Video ein / aus“* | `Chromecast_Video` | Marantz startet auf Streamer-HDMI. Sobald die Aktivität läuft (`Level 2`), weckt ioBroker nach **1 s** den Google TV Streamer per `Google-Media_Player.PowerOn` (`250 ms`). Nach **7 s** geht der **Samsung TV** (`KEY_POWER`) an. | Harmony sendet `Sleep` an den Streamer und schaltet den Marantz ab. Nach **4 s** schaltet ioBroker den **Samsung TV** (`KEY_POWEROFF`) aus. |
+| **SAT TV** | *„Schalte SAT TV ein / aus“* | `SAT_TV` | Marantz + SAT-Receiver starten, richtiger HDMI-Eingang wird gewählt. Nach **7 s** schaltet ioBroker automatisch den **Samsung TV** (`KEY_POWER`) ein. | Harmony beendet alle Geräte. Nach **5,5 s** Entprellzeit schaltet ioBroker den **Samsung TV** (`KEY_POWEROFF`) aus. |
+| **Bluray** | *„Schalte Bluray ein / aus“* | `Bluray` | Marantz + Pioneer Blu-ray-Player starten. Nach **7 s** schaltet ioBroker den **Samsung TV** (`KEY_POWER`) ein. | Harmony beendet alle Geräte. Nach **5,5 s** schaltet ioBroker den **Samsung TV** (`KEY_POWEROFF`) aus. |
+| **Chromecast Video** | *„Schalte Chromecast Video ein / aus“* | `Chromecast_Video` | Marantz startet auf Streamer-HDMI. Sobald die Aktivität läuft (`Level 2`), weckt ioBroker nach **1 s** den Google TV Streamer per `Google-Media_Player.PowerOn` (`250 ms`). Nach **7 s** geht der **Samsung TV** (`KEY_POWER`) an. | Harmony sendet `Sleep` an den Streamer und schaltet den Marantz ab. Nach **5,5 s** schaltet ioBroker den **Samsung TV** (`KEY_POWEROFF`) aus. |
 | **Online Musik** | *„Schalte Online Musik ein / aus“* | `Online_Music` | Marantz startet im Netzwerk-/HEOS-Modus. **Samsung TV bleibt aus.** | Harmony schaltet den Marantz ab. |
 | **Chromecast Musik** | *„Schalte Chromecast Musik ein / aus“* *(oder automatisch bei Spotify-Start)* | `Chromecast_Musik` | Marantz startet auf dem Streamer-Eingang (reiner Audio-Betrieb). **Samsung TV bleibt aus.** | Harmony schaltet den Marantz ab. |
 | **Plattenspieler** | *„Schalte Plattenspieler ein / aus“* | `Plattenspieler` | Marantz startet auf dem Phono-Eingang. **Samsung TV bleibt aus.** | Harmony schaltet den Marantz ab. |
 
 > **Direkter Wechsel zwischen Video-Aktivitäten (z. B. `SAT TV` → `Chromecast Video`):**  
-> Durch die **4-Sekunden-Ausschalt-Entprellung** erkennt `samsung-tizen-sprachsteuerung.js` den direkten Quellenwechsel und lässt den Samsung TV ohne Flackern eingeschaltet.
+> Durch die **5,5-Sekunden-Ausschalt-Entprellung** erkennt `samsung-tizen-sprachsteuerung.js` den direkten Quellenwechsel und lässt den Samsung TV ohne Flackern eingeschaltet.
 
 ---
 
@@ -81,9 +81,9 @@ Gesteuert über [spotify_auto_start.js](common/wohnzimmer/Medien/Spotify_Wozi/sp
 | Aktive Harmony-Aktivität | Samsung TV | Marantz Lauter / Leiser / Stumm | Bildschirm manuell | Direkt auf anderen HEOS-Sender wechseln | Direkt auf andere Harmony-Aktivität wechseln |
 |---|:---:|:---:|:---:|:---:|:---:|
 | **Aus (Standby)** | Aus | *(erst wenn Marantz an)* | ✅ Sofort An/Aus | ✅ Kaltstart (8 s) | ✅ Startet direkt (+7 s TV bei Video) |
-| **SAT TV** | ✅ An | ✅ | ✅ | ✅ Schaltet auf `Online_Music` (TV geht nach 4 s aus) | ✅ Ohne TV-Flackern bei Video → Video |
-| **Bluray** | ✅ An | ✅ | ✅ | ✅ Schaltet auf `Online_Music` (TV geht nach 4 s aus) | ✅ Ohne TV-Flackern bei Video → Video |
-| **Chromecast Video** | ✅ An | ✅ | ✅ | ✅ Schaltet auf `Online_Music` (TV geht nach 4 s aus) | ✅ Ohne TV-Flackern bei Video → Video |
+| **SAT TV** | ✅ An | ✅ | ✅ | ✅ Schaltet auf `Online_Music` (TV geht nach 5,5 s aus) | ✅ Ohne TV-Flackern bei Video → Video |
+| **Bluray** | ✅ An | ✅ | ✅ | ✅ Schaltet auf `Online_Music` (TV geht nach 5,5 s aus) | ✅ Ohne TV-Flackern bei Video → Video |
+| **Chromecast Video** | ✅ An | ✅ | ✅ | ✅ Schaltet auf `Online_Music` (TV geht nach 5,5 s aus) | ✅ Ohne TV-Flackern bei Video → Video |
 | **Online Musik** | Aus | ✅ | ✅ | ✅ Sofortiger Senderwechsel | ✅ Startet direkt (+7 s TV bei Video) |
 | **Chromecast Musik** | Aus | ✅ | ✅ | ✅ Sofortiger Senderwechsel | ✅ Startet direkt (+7 s TV bei Video) |
 | **Plattenspieler** | Aus | ✅ | ✅ | ✅ Sofortiger Senderwechsel | ✅ Startet direkt (+7 s TV bei Video) |
