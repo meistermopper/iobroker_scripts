@@ -4,6 +4,9 @@ This archive contains older changelog entries for the ioBroker Script Collection
 
 ---
 
+### [4.3.6] - 2026-12-19
+- chore(wohnzimmer): disable verbose debug logging in voice control scripts (harmony-sprachsteuerung.js, marantz-sprachsteuerung.js, samsung-tizen-sprachsteuerung.js)
+
 ### [4.3.5] - 2026-12-19
 - chore(wohnzimmer): increase Samsung TV wake delay after Harmony video start to 7s (samsung-tizen-sprachsteuerung.js)
 

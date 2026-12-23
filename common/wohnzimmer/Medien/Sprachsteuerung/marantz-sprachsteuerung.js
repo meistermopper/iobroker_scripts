@@ -28,8 +28,8 @@ const CONFIG = {
   // Debounce window (ms) against duplicate voice triggers
   debounceMs: 800,
 
-  // Auto-reset delay (ms) for momentary buttons (Lauter / Leiser)
-  buttonResetDelayMs: 500,
+  // Auto-reset delay (ms) for momentary buttons (Lauter / Leiser) so iot.0/Google Home finishes its EXECUTE ack
+  buttonResetDelayMs: 1500,
 
   // Verbose info logging (false in production; errors and warnings remain active)
   debugLog: false,
@@ -163,6 +163,8 @@ function registerListeners() {
   // Momentary button: Volume Up (+CONFIG.volumeStep)
   on({ id: VOL_UP_ID, ack: false, val: true }, () => {
     try {
+      // Immediately acknowledge true so iot.0 / Google Home receives confirmation and does not retry
+      setState(VOL_UP_ID, true, true);
       if (isDebounced(VOL_UP_ID)) {
         scheduleButtonReset(VOL_UP_ID);
         return;
@@ -176,6 +178,8 @@ function registerListeners() {
   // Momentary button: Volume Down (-CONFIG.volumeStep)
   on({ id: VOL_DOWN_ID, ack: false, val: true }, () => {
     try {
+      // Immediately acknowledge true so iot.0 / Google Home receives confirmation and does not retry
+      setState(VOL_DOWN_ID, true, true);
       if (isDebounced(VOL_DOWN_ID)) {
         scheduleButtonReset(VOL_DOWN_ID);
         return;

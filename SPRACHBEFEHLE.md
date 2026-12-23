@@ -33,8 +33,8 @@ Gesteuert über [marantz-sprachsteuerung.js](common/wohnzimmer/Medien/Sprachsteu
 
 | Funktion | Sprachbefehl (Beispiel) | Datenpunkt (`0_userdata.0.Sprachsteuerung.Marantz.*`) | Was passiert genau? |
 |---|---|---|---|
-| **Lauter** | *„Schalte Marantz Lauter ein“* *(oder Routine: „Marantz lauter“)* | `Lauter` | Erhöht `denon.0.main.volume` um **+4** (maximal bis `denon.0.main.maxVolume`, Fallback `70`). Taster springt nach `500 ms` automatisch auf `false` zurück. |
-| **Leiser** | *„Schalte Marantz Leiser ein“* *(oder Routine: „Marantz leiser“)* | `Leiser` | Senkt `denon.0.main.volume` um **-4** (minimal `0`). Taster springt nach `500 ms` automatisch auf `false` zurück. |
+| **Lauter** | *„Schalte Marantz Lauter ein“* *(oder Routine: „Marantz lauter“)* | `Lauter` | Erhöht `denon.0.main.volume` um **+4** (maximal bis `denon.0.main.maxVolume`, Fallback `70`). Taster wird sofort quittiert und springt nach `1,5 s` automatisch auf `false` zurück. |
+| **Leiser** | *„Schalte Marantz Leiser ein“* *(oder Routine: „Marantz leiser“)* | `Leiser` | Senkt `denon.0.main.volume` um **-4** (minimal `0`). Taster wird sofort quittiert und springt nach `1,5 s` automatisch auf `false` zurück. |
 | **Stumm AN** | *„Schalte Marantz Stumm ein“* | `Stumm` | Setzt `denon.0.main.mute = true` (Ton sofort stumm, aktuelle Lautstärke bleibt im Marantz gespeichert). |
 | **Stumm AUS** | *„Schalte Marantz Stumm aus“* | `Stumm` | Setzt `denon.0.main.mute = false` (Ton ist sofort wieder mit der **vorherigen Lautstärke** da). |
 
@@ -65,7 +65,7 @@ Gesteuert über [radio_heos.js](common/wohnzimmer/Medien/radio_heos.js).
 | **MDR Kultur** *(optional in `iot.0`)* | *„Schalte MDR Kultur ein“* | `mdrkultur` | Preset 7 | Wie oben, Preset 7 (Vol `25`). |
 | **FFH** *(optional in `iot.0`)* | *„Schalte FFH ein“* | `ffh` | Preset 9 | Wie oben, Preset 9 (Vol `25`). |
 
-> **Spam- & Doppel-Trigger-Schutz:** Doppelte Trigger innerhalb von `3 s` werden ignoriert; Benachrichtigungen für denselben Sender haben `60 s` Cooldown. Alle Taster springen nach `500 ms` automatisch auf `false` zurück.
+> **Spam- & Doppel-Trigger-Schutz:** Doppelte Trigger innerhalb von `3 s` (Sliding Window) werden ignoriert; Benachrichtigungen für denselben Sender haben `60 s` Cooldown. Alle Taster werden sofort mit `ack: true` quittiert und springen nach `1,5 s` automatisch auf `false` zurück.
 
 ### 🎵 Spotify Auto-Start (ohne eigenen `iot.0`-Schalter)
 Gesteuert über [spotify_auto_start.js](common/wohnzimmer/Medien/Spotify_Wozi/spotify_auto_start.js).
