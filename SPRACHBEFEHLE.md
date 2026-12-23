@@ -81,9 +81,9 @@ Gesteuert über [spotify_auto_start.js](common/wohnzimmer/Medien/Spotify_Wozi/sp
 | Aktive Harmony-Aktivität | Samsung TV | Marantz Lauter / Leiser / Stumm | Bildschirm manuell | Direkt auf anderen HEOS-Sender wechseln | Direkt auf andere Harmony-Aktivität wechseln |
 |---|:---:|:---:|:---:|:---:|:---:|
 | **Aus (Standby)** | Aus | *(erst wenn Marantz an)* | ✅ Sofort An/Aus | ✅ Kaltstart (8 s) | ✅ Startet direkt (+7 s TV bei Video) |
-| **SAT TV** | ✅ An | ✅ | ✅ | ✅ Wechselt sofort auf Radio | ✅ Ohne TV-Flackern bei Video → Video |
-| **Bluray** | ✅ An | ✅ | ✅ | ✅ Wechselt sofort auf Radio | ✅ Ohne TV-Flackern bei Video → Video |
-| **Chromecast Video** | ✅ An | ✅ | ✅ | ✅ Wechselt sofort auf Radio | ✅ Ohne TV-Flackern bei Video → Video |
+| **SAT TV** | ✅ An | ✅ | ✅ | ✅ Schaltet auf `Online_Music` (TV geht nach 4 s aus) | ✅ Ohne TV-Flackern bei Video → Video |
+| **Bluray** | ✅ An | ✅ | ✅ | ✅ Schaltet auf `Online_Music` (TV geht nach 4 s aus) | ✅ Ohne TV-Flackern bei Video → Video |
+| **Chromecast Video** | ✅ An | ✅ | ✅ | ✅ Schaltet auf `Online_Music` (TV geht nach 4 s aus) | ✅ Ohne TV-Flackern bei Video → Video |
 | **Online Musik** | Aus | ✅ | ✅ | ✅ Sofortiger Senderwechsel | ✅ Startet direkt (+7 s TV bei Video) |
 | **Chromecast Musik** | Aus | ✅ | ✅ | ✅ Sofortiger Senderwechsel | ✅ Startet direkt (+7 s TV bei Video) |
 | **Plattenspieler** | Aus | ✅ | ✅ | ✅ Sofortiger Senderwechsel | ✅ Startet direkt (+7 s TV bei Video) |

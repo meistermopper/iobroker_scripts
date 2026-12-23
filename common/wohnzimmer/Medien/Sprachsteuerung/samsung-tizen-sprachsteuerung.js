@@ -69,7 +69,7 @@ const CONFIG = {
 
   // Nachlaufzeit in Millisekunden nach dem Ausführen eines Tasters (z. B. Mute),
   // bevor der 0_userdata.0-Schalter wieder auf false (ack: true) zurückspringt.
-  buttonResetDelayMs: 1000,
+  buttonResetDelayMs: 1500,
 
   // Ausführliche Log-Ausgaben im ioBroker-Log (zum Testen true, im Dauerbetrieb false)
   debugLog: false,
@@ -263,6 +263,8 @@ function executeMomentaryButton(button, userdataId) {
   }
 
   logDebug(`Löse Taste "${button.displayName}" aus -> ${button.targetId} = true`);
+  // Immediately acknowledge true so iot.0 / Google Home does not retry before auto-reset
+  setState(userdataId, true, true);
   setState(button.targetId, true, false);
 
   // Vorherigen Reset-Timer für diese Taste abbrechen, falls noch einer läuft
@@ -296,6 +298,8 @@ function registerListeners() {
   on({ id: POWER_USERDATA_ID, ack: false, change: "any" }, (obj) => {
     try {
       if (isDebounced(POWER_USERDATA_ID)) {
+        // Confirm current expected state so iot.0 does not leave ack: false pending
+        setState(POWER_USERDATA_ID, isTvExpectedOn, true);
         return;
       }
 

@@ -4,6 +4,9 @@ This archive contains older changelog entries for the ioBroker Script Collection
 
 ---
 
+### [4.3.7] - 2026-12-20
+- fix(wohnzimmer): prevent goldenHour vs lux ping-pong loop in musiklicht (musiklicht.js)
+
 ### [4.3.6] - 2026-12-19
 - chore(wohnzimmer): disable verbose debug logging in voice control scripts (harmony-sprachsteuerung.js, marantz-sprachsteuerung.js, samsung-tizen-sprachsteuerung.js)
 

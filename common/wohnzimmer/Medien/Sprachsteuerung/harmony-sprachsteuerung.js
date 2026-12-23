@@ -94,10 +94,10 @@ const CONFIG = {
 // Merkt sich pro Aktivität den Zeitstempel des letzten Sprachbefehls
 const lastCommandTimestamps = new Map();
 
-// Merkt sich einen eventuell laufenden Wiederholungs-Timer, falls der Hub
-// gerade beschäftigt war. So kann ein neuer Befehl einen alten Wartevorgang
-// sauber abbrechen.
-let pendingHubRetryTimer = null;
+// Merkt sich pro Aktivität einen eventuell laufenden Wiederholungs-Timer, falls der Hub
+// gerade beschäftigt war. So kann ein neuer Befehl derselben Aktivität einen alten
+// Wartevorgang sauber abbrechen, ohne andere Aktivitäten zu beeinflussen.
+const pendingHubRetryTimers = new Map();
 
 // Tracks delayed follow-up command timers per activity for clean onStop() teardown
 const pendingStartCommandTimers = new Map();
@@ -171,12 +171,22 @@ function isHubBusy() {
 
 /**
  * Bricht einen eventuell noch wartenden Wiederholungs-Timer ab.
+ *
+ * @param {string} [harmonyName] - Optionaler Aktivitätsname; ohne Angabe werden alle Timer gelöscht.
  */
-function clearPendingRetryTimer() {
-  if (pendingHubRetryTimer !== null) {
-    clearTimeout(pendingHubRetryTimer);
-    pendingHubRetryTimer = null;
+function clearPendingRetryTimer(harmonyName) {
+  if (harmonyName) {
+    if (pendingHubRetryTimers.has(harmonyName)) {
+      clearTimeout(pendingHubRetryTimers.get(harmonyName));
+      pendingHubRetryTimers.delete(harmonyName);
+    }
+    return;
   }
+
+  for (const timer of pendingHubRetryTimers.values()) {
+    clearTimeout(timer);
+  }
+  pendingHubRetryTimers.clear();
 }
 
 /**
@@ -243,11 +253,12 @@ function executeHarmonyCommand(activity, turnOn, attempt = 0) {
       logDebug(
         `Hub schaltet gerade um (currentStatus busy). Versuche "${activity.displayName}" (${turnOn ? "AN" : "AUS"}) in ${CONFIG.hubBusyRetryMs} ms erneut (Versuch ${attempt + 1}/${CONFIG.maxHubBusyRetries})...`,
       );
-      clearPendingRetryTimer();
-      pendingHubRetryTimer = setTimeout(() => {
-        pendingHubRetryTimer = null;
+      clearPendingRetryTimer(activity.harmonyName);
+      const retryTimer = setTimeout(() => {
+        pendingHubRetryTimers.delete(activity.harmonyName);
         executeHarmonyCommand(activity, turnOn, attempt + 1);
       }, CONFIG.hubBusyRetryMs);
+      pendingHubRetryTimers.set(activity.harmonyName, retryTimer);
     } else {
       console.warn(
         `[Harmony-Sprache] Abbruch: Hub war auch nach ${CONFIG.maxHubBusyRetries} Versuchen noch beschäftigt. Befehl für "${activity.displayName}" verworfen.`,
@@ -318,23 +329,29 @@ function registerListeners() {
         const now = Date.now();
         const lastTs = lastCommandTimestamps.get(userdataId) || 0;
 
-        // Entprellung: Doppel-Trigger innerhalb der Sperrzeit ignorieren
+        // Entprellung: Doppel-Trigger innerhalb der Sperrzeit ignorieren,
+        // aber State trotzdem sauber bestätigen (ack: true), damit iot.0 nicht erneut sendet.
         if (now - lastTs < CONFIG.debounceMs) {
           logDebug(
             `Befehl für "${activity.displayName}" entprellt (${now - lastTs} ms seit letztem Befehl).`,
           );
+          syncUserdataFromHarmony(activity);
           return;
         }
         lastCommandTimestamps.set(userdataId, now);
 
-        // Laufenden Wartetimer eines älteren Befehls abbrechen, da der
+        // Laufenden Wartetimer eines älteren Befehls dieser Aktivität abbrechen, da der
         // neueste Sprachbefehl Vorrang hat.
-        clearPendingRetryTimer();
+        clearPendingRetryTimer(activity.harmonyName);
 
         const desiredState = Boolean(obj.state.val);
         logDebug(
           `Sprachbefehl empfangen: "${activity.displayName}" -> ${desiredState ? "AN" : "AUS"}`,
         );
+
+        // Immediately acknowledge userdata switch so iot.0 / Google Home does not retry
+        // while Harmony is busy or transitioning
+        setState(userdataId, desiredState, true);
 
         executeHarmonyCommand(activity, desiredState, 0);
       } catch (err) {

@@ -193,7 +193,10 @@ function registerListeners() {
   // Bidirectional switch: Mute (iot.0 -> Marantz)
   on({ id: MUTE_ID, ack: false, change: "any" }, (obj) => {
     try {
-      if (isDebounced(MUTE_ID)) return;
+      if (isDebounced(MUTE_ID)) {
+        syncMuteFromAvr();
+        return;
+      }
       if (!existsState(CONFIG.avrMuteId)) {
         console.error(`[Marantz-Sprache] Target state not found: ${CONFIG.avrMuteId}`);
         return;

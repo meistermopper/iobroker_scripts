@@ -35,7 +35,7 @@ const CONFIG = {
   cooldownMs: 15000,
 
   // Verbose logging (set to false once tested)
-  debugLog: true,
+  debugLog: false,
 };
 
 const CC_PLAYING_ID = `${CONFIG.chromecastPrefix}.status.playing`;
@@ -92,10 +92,12 @@ function evaluateAutoStart() {
     }
 
     const statusPlaying = Boolean(getState(CC_PLAYING_ID)?.val);
-    const playerState = existsState(CC_PLAYER_STATE_ID)
-      ? Number(getState(CC_PLAYER_STATE_ID)?.val)
-      : 2;
-    const isPlaying = statusPlaying || playerState === 1;
+    const rawPlayerState = existsState(CC_PLAYER_STATE_ID)
+      ? getState(CC_PLAYER_STATE_ID)?.val
+      : null;
+    const isPlayerPlaying =
+      Number(rawPlayerState) === 1 || String(rawPlayerState).toLowerCase() === "playing";
+    const isPlaying = statusPlaying || isPlayerPlaying;
     const displayName = String(getState(CC_DISPLAY_NAME_ID)?.val || "");
 
     if (!isPlaying || !isConfiguredAudioApp(displayName)) {

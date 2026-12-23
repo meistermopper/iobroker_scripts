@@ -11,7 +11,7 @@
 ![Language - JavaScript](https://img.shields.io/badge/Language-JavaScript-F7DF1E?logo=javascript&logoColor=black&style=flat-square)
 ![Linter - Biome](https://img.shields.io/badge/Linter-Biome-60A5FA?logo=biome&logoColor=white&style=flat-square)
 ![Editor](https://img.shields.io/badge/Editor-Antigravity%20IDE-blueviolet?style=flat-square)
-![Version](https://img.shields.io/badge/Version-4.3.11-success?style=flat-square)
+![Version](https://img.shields.io/badge/Version-4.3.12-success?style=flat-square)
 
 Dieses Repository enthält meine persönliche Sammlung von Automatisierungsskripten für ioBroker. Diese Skripte steuern verschiedene Aspekte meines Smart Homes, von der Energieoptimierung bis hin zur raumspezifischen Steuerung.
 
@@ -109,6 +109,9 @@ Die Skriptverwaltung ist aufgeteilt zwischen Entwicklung (Antigravity IDE) und L
 
 ## 📝 Changelog
 
+### [4.3.12] - 2026-12-23
+- fix(wohnzimmer): harden voice scripts for iot.0 compatibility and turn off TV on radio start (spotify_auto_start.js, harmony-sprachsteuerung.js, marantz-sprachsteuerung.js, samsung-tizen-sprachsteuerung.js, radio_heos.js, radio_manuell.js)
+
 ### [4.3.11] - 2026-12-23
 - fix(wohnzimmer): acknowledge Marantz volume switches immediately to prevent iot.0 retry loop (marantz-sprachsteuerung.js)
 
@@ -120,8 +123,5 @@ Die Skriptverwaltung ist aufgeteilt zwischen Entwicklung (Antigravity IDE) und L
 
 ### [4.3.8] - 2026-12-22
 - feat(pv): rename batterie_voll to bat_mngmnt and add 21-day winter balancing (bat_mngmnt.js, batterie_voll.js)
-
-### [4.3.7] - 2026-12-20
-- fix(wohnzimmer): prevent goldenHour vs lux ping-pong loop in musiklicht (musiklicht.js)
 
 Ältere Einträge finden sich im [Changelog-Archiv](CHANGELOG_OLD.md).

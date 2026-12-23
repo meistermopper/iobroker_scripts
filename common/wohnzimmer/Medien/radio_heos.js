@@ -9,6 +9,9 @@ const SPEECH_PREFIX = "0_userdata.0.Sprachsteuerung.Radio";
 const ID_DENON_POWER = "denon.0.main.power";
 const ID_HEOS_COMMAND = "heos.0.players.217493250.command";
 const ID_RADIO_STATUS = "0_userdata.0.heos.Wohnzimmer.radio_status";
+const HARMONY_ACTIVITIES_PREFIX = "harmony.0.Harmony_Wozi.activities";
+const HARMONY_VIDEO_ACTIVITIES = ["SAT_TV", "Bluray", "Chromecast_Video"];
+const HARMONY_ONLINE_MUSIC_SWITCH = "0_userdata.0.Sprachsteuerung.Harmony.Online_Music";
 
 // Spam & duplicate trigger protection
 const ENABLE_NOTIFY = true; // Set to false to disable Telegram/Gotify notifications for radio switches
@@ -36,6 +39,24 @@ const RADIO_CONFIG = {
 };
 
 // --- LOGIK ---
+
+/**
+ * Checks whether any Harmony video activity (SAT_TV, Bluray, Chromecast_Video)
+ * is currently starting (1) or running (2).
+ *
+ * @returns {boolean} True if a video activity is active.
+ */
+function isAnyHarmonyVideoActive() {
+  for (const act of HARMONY_VIDEO_ACTIVITIES) {
+    const id = `${HARMONY_ACTIVITIES_PREFIX}.${act}`;
+    if (!existsState(id)) continue;
+    const level = Number(getState(id)?.val);
+    if (level === 1 || level === 2) {
+      return true;
+    }
+  }
+  return false;
+}
 
 /**
  * Registers the central station trigger listener on `ID_SENDER_TRIGGER`.
@@ -76,6 +97,14 @@ function registerSenderListener() {
       delay = 8000; // 8 Sekunden warten, bis Denon bereit ist
       if (config.volCold) volume = config.volCold; // Spezialfall Jazzgroove (Vol 15)
       console.log(`[Radio] Denon Kaltstart für ${config.name} (from: ${source})`);
+    } else if (isAnyHarmonyVideoActive() && existsState(HARMONY_ONLINE_MUSIC_SWITCH)) {
+      // FALL: Eine Harmony-Video-Aktivität läuft -> auf Online_Music wechseln, damit TV ausgeht
+      // und Marantz eingeschaltet auf HEOS/Netzwerk bleibt (3s Puffer gegen Input-Überschneidung)
+      setState(HARMONY_ONLINE_MUSIC_SWITCH, true, false);
+      delay = 3000;
+      console.log(
+        `[Radio] Harmony Video-Aktivität aktiv -> wechsle auf Online_Music (TV aus) und schalte auf ${config.name} (from: ${source})`,
+      );
     } else {
       // FALL: Denon ist bereits AN
       // Hinweis: hr1 schaltet sofort, andere haben im Original teils 8s delay.
@@ -86,12 +115,12 @@ function registerSenderListener() {
 
     // --- AUSFÜHRUNG ---
 
-    // HEOS Befehl senden (Lautstärke & Preset)
+    // HEOS Befehl senden (Lautstärke & Preset); clearRunning = true verhindert Überschreiben bei schnellem Wechsel
     const heosCmd = `set_volume&level=${volume}|play_preset&preset=${config.preset}`;
-    setStateDelayed(ID_HEOS_COMMAND, heosCmd, delay, false);
+    setStateDelayed(ID_HEOS_COMMAND, heosCmd, delay, true);
 
     // Status-Datenpunkt setzen (mit 1 Sek. Puffer)
-    setStateDelayed(ID_RADIO_STATUS, true, 1000, false);
+    setStateDelayed(ID_RADIO_STATUS, true, 1000, true);
 
     // Benachrichtigungen (mit Cooldown gegen Spam)
     if (ENABLE_NOTIFY) {
