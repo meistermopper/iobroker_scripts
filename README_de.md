@@ -11,7 +11,7 @@
 ![Language - JavaScript](https://img.shields.io/badge/Language-JavaScript-F7DF1E?logo=javascript&logoColor=black&style=flat-square)
 ![Linter - Biome](https://img.shields.io/badge/Linter-Biome-60A5FA?logo=biome&logoColor=white&style=flat-square)
 ![Editor](https://img.shields.io/badge/Editor-Antigravity%20IDE-blueviolet?style=flat-square)
-![Version](https://img.shields.io/badge/Version-4.3.9-success?style=flat-square)
+![Version](https://img.shields.io/badge/Version-4.3.10-success?style=flat-square)
 
 Dieses Repository enthält meine persönliche Sammlung von Automatisierungsskripten für ioBroker. Diese Skripte steuern verschiedene Aspekte meines Smart Homes, von der Energieoptimierung bis hin zur raumspezifischen Steuerung.
 
@@ -109,6 +109,9 @@ Die Skriptverwaltung ist aufgeteilt zwischen Entwicklung (Antigravity IDE) und L
 
 ## 📝 Changelog
 
+### [4.3.10] - 2026-12-23
+- fix(wohnzimmer): acknowledge voice switches immediately to prevent iot.0 retry loop (radio_heos.js)
+
 ### [4.3.9] - 2026-12-22
 - feat(pv): add Telegram/Gotify notifications for all balancing phases in bat_mngmnt (bat_mngmnt.js)
 
@@ -120,8 +123,5 @@ Die Skriptverwaltung ist aufgeteilt zwischen Entwicklung (Antigravity IDE) und L
 
 ### [4.3.6] - 2026-12-19
 - chore(wohnzimmer): disable verbose debug logging in voice control scripts (harmony-sprachsteuerung.js, marantz-sprachsteuerung.js, samsung-tizen-sprachsteuerung.js)
-
-### [4.3.5] - 2026-12-19
-- chore(wohnzimmer): increase Samsung TV wake delay after Harmony video start to 7s (samsung-tizen-sprachsteuerung.js)
 
 Ältere Einträge finden sich im [Changelog-Archiv](CHANGELOG_OLD.md).

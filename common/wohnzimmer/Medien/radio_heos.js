@@ -12,8 +12,9 @@ const ID_RADIO_STATUS = "0_userdata.0.heos.Wohnzimmer.radio_status";
 
 // Spam & duplicate trigger protection
 const ENABLE_NOTIFY = true; // Set to false to disable Telegram/Gotify notifications for radio switches
-const TRIGGER_COOLDOWN_MS = 3000; // Ignore duplicate triggers for the same station within 3s
+const TRIGGER_COOLDOWN_MS = 3000; // Ignore duplicate triggers for the same station within 3s (sliding window)
 const NOTIFY_COOLDOWN_MS = 60000; // Suppress duplicate notifications for the same station within 60s
+const SPEECH_RESET_DELAY_MS = 1500; // Delay before resetting momentary switch so iot.0/Google Home finishes its EXECUTE ack
 
 const speechResetTimers = new Map();
 let lastTriggeredStation = null;
@@ -49,8 +50,9 @@ function registerSenderListener() {
     const now = Date.now();
     const source = obj.state.from || "unknown";
 
-    // Ignore rapid duplicate triggers for the same station (prevents VIS/adapter bursts)
+    // Ignore rapid duplicate triggers for the same station (sliding window prevents bursts from slipping through)
     if (senderKey === lastTriggeredStation && now - lastTriggeredAt < TRIGGER_COOLDOWN_MS) {
+      lastTriggeredAt = now;
       console.warn(
         `[Radio] Ignored duplicate trigger for "${config.name}" within ${TRIGGER_COOLDOWN_MS}ms (from: ${source}).`,
       );
@@ -151,11 +153,15 @@ async function initRadio() {
         def: false,
       });
 
-      on({ id: speechStateId, ack: false, val: true }, () => {
+      on({ id: speechStateId, ack: false, val: true }, (obj) => {
         try {
+          const source = obj.state?.from || "unknown";
           console.log(
-            `[Radio] Voice command received: starting ${config.name} (${stationKey}, preset ${config.preset}).`,
+            `[Radio] Voice command received: starting ${config.name} (${stationKey}, preset ${config.preset}) (from: ${source}).`,
           );
+
+          // Immediately acknowledge true so iot.0 / Google Home receives confirmation and does not retry
+          setState(speechStateId, true, true);
           setState(ID_SENDER_TRIGGER, stationKey, false);
 
           if (speechResetTimers.has(speechStateId)) {
@@ -166,7 +172,7 @@ async function initRadio() {
             if (existsState(speechStateId)) {
               setState(speechStateId, false, true);
             }
-          }, 500);
+          }, SPEECH_RESET_DELAY_MS);
           speechResetTimers.set(speechStateId, timer);
         } catch (err) {
           console.error(`[Radio] Error in voice trigger for "${stationKey}": ${err}`);
