@@ -11,7 +11,7 @@
 ![Language - JavaScript](https://img.shields.io/badge/Language-JavaScript-F7DF1E?logo=javascript&logoColor=black&style=flat-square)
 ![Linter - Biome](https://img.shields.io/badge/Linter-Biome-60A5FA?logo=biome&logoColor=white&style=flat-square)
 ![Editor](https://img.shields.io/badge/Editor-Antigravity%20IDE-blueviolet?style=flat-square)
-![Version](https://img.shields.io/badge/Version-4.3.13-success?style=flat-square)
+![Version](https://img.shields.io/badge/Version-4.3.14-success?style=flat-square)
 
 Dieses Repository enthält meine persönliche Sammlung von Automatisierungsskripten für ioBroker. Diese Skripte steuern verschiedene Aspekte meines Smart Homes, von der Energieoptimierung bis hin zur raumspezifischen Steuerung.
 
@@ -109,6 +109,9 @@ Die Skriptverwaltung ist aufgeteilt zwischen Entwicklung (Antigravity IDE) und L
 
 ## 📝 Changelog
 
+### [4.3.14] - 2026-12-26
+- fix(draussen): only control terrace socket when indoor tree is offline (Weihnachtsbaum_Terrasse.js)
+
 ### [4.3.13] - 2026-12-23
 - feat(wohnzimmer): sync radio cold starts via Harmony Online_Music and harden nightly auto-off (samsung-tizen-sprachsteuerung.js, radio_heos.js, video_auto_aus.js)
 
@@ -120,8 +123,5 @@ Die Skriptverwaltung ist aufgeteilt zwischen Entwicklung (Antigravity IDE) und L
 
 ### [4.3.10] - 2026-12-23
 - fix(wohnzimmer): acknowledge voice switches immediately to prevent iot.0 retry loop (radio_heos.js)
-
-### [4.3.9] - 2026-12-22
-- feat(pv): add Telegram/Gotify notifications for all balancing phases in bat_mngmnt (bat_mngmnt.js)
 
 Ältere Einträge finden sich im [Changelog-Archiv](CHANGELOG_OLD.md).

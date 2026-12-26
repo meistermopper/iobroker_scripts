@@ -4,6 +4,9 @@ This archive contains older changelog entries for the ioBroker Script Collection
 
 ---
 
+### [4.3.9] - 2026-12-22
+- feat(pv): add Telegram/Gotify notifications for all balancing phases in bat_mngmnt (bat_mngmnt.js)
+
 ### [4.3.8] - 2026-12-22
 - feat(pv): rename batterie_voll to bat_mngmnt and add 21-day winter balancing (bat_mngmnt.js, batterie_voll.js)
 
