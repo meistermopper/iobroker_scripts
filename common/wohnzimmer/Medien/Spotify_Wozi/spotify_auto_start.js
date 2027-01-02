@@ -34,6 +34,10 @@ const CONFIG = {
   // Cooldown (ms) between auto-start triggers to avoid duplicate launches on track skips
   cooldownMs: 15000,
 
+  // Confirmation delay (ms) after a start event to filter out brief Spotify Connect
+  // session handovers (e.g. when playback moves to PC/phone while CC-Wozi tears down)
+  confirmDelayMs: 1500,
+
   // Verbose logging (set to false once tested)
   debugLog: false,
 };
@@ -43,6 +47,7 @@ const CC_PLAYER_STATE_ID = `${CONFIG.chromecastPrefix}.player.state`;
 const CC_DISPLAY_NAME_ID = `${CONFIG.chromecastPrefix}.status.displayName`;
 
 let lastTriggerTs = 0;
+let pendingStartTimer = null;
 
 // --- LOGIC ---
 
@@ -82,25 +87,75 @@ function isConfiguredAudioApp(displayName) {
 }
 
 /**
- * Evaluates current Chromecast state and starts `Chromecast_Musik` if Spotify is playing
- * and neither `Chromecast_Musik` nor `Chromecast_Video` is active yet.
+ * Checks whether a raw `player.state` value represents active playback.
+ * Handles both numeric enum (`1`) and string (`"playing"`) representations.
+ *
+ * @param {unknown} rawVal - Raw value of `player.state`.
+ * @returns {boolean} True if actively playing.
  */
-function evaluateAutoStart() {
+function isPlayerStatePlaying(rawVal) {
+  return Number(rawVal) === 1 || String(rawVal).toLowerCase() === "playing";
+}
+
+/**
+ * Checks whether the Chromecast is strictly playing right now.
+ * Requires `status.playing === true` AND (when `player.state` exists) an active
+ * `player.state` to avoid false positives during session teardown/handover.
+ *
+ * @returns {boolean} True if actively playing.
+ */
+function isActivelyPlaying() {
+  const statusPlaying = Boolean(getState(CC_PLAYING_ID)?.val);
+  if (!statusPlaying) return false;
+
+  if (existsState(CC_PLAYER_STATE_ID)) {
+    const rawPlayerState = getState(CC_PLAYER_STATE_ID)?.val;
+    return isPlayerStatePlaying(rawPlayerState);
+  }
+  return true;
+}
+
+/**
+ * Cancels any pending start confirmation timer.
+ */
+function cancelPendingStart() {
+  if (pendingStartTimer !== null) {
+    clearTimeout(pendingStartTimer);
+    pendingStartTimer = null;
+  }
+}
+
+/**
+ * Schedules a delayed auto-start evaluation so brief session-teardown glitches
+ * (e.g. Spotify Connect moving to PC) settle before triggering Harmony.
+ *
+ * @param {string} triggerReason - Short description of the state change that triggered this check.
+ */
+function scheduleAutoStartEvaluation(triggerReason) {
+  cancelPendingStart();
+  pendingStartTimer = setTimeout(() => {
+    pendingStartTimer = null;
+    evaluateAutoStart(triggerReason);
+  }, CONFIG.confirmDelayMs);
+}
+
+/**
+ * Evaluates current Chromecast state and starts `Chromecast_Musik` if Spotify is strictly
+ * playing and neither `Chromecast_Musik` nor `Chromecast_Video` is active yet.
+ *
+ * @param {string} triggerReason - Description of the originating state transition.
+ */
+function evaluateAutoStart(triggerReason) {
   try {
     if (!existsState(CC_PLAYING_ID) || !existsState(CC_DISPLAY_NAME_ID)) {
       return;
     }
 
-    const statusPlaying = Boolean(getState(CC_PLAYING_ID)?.val);
-    const rawPlayerState = existsState(CC_PLAYER_STATE_ID)
-      ? getState(CC_PLAYER_STATE_ID)?.val
-      : null;
-    const isPlayerPlaying =
-      Number(rawPlayerState) === 1 || String(rawPlayerState).toLowerCase() === "playing";
-    const isPlaying = statusPlaying || isPlayerPlaying;
     const displayName = String(getState(CC_DISPLAY_NAME_ID)?.val || "");
-
-    if (!isPlaying || !isConfiguredAudioApp(displayName)) {
+    if (!isActivelyPlaying() || !isConfiguredAudioApp(displayName)) {
+      logDebug(
+        `Ignored transient state (${triggerReason}): playing=${getState(CC_PLAYING_ID)?.val}, playerState=${existsState(CC_PLAYER_STATE_ID) ? getState(CC_PLAYER_STATE_ID)?.val : "n/a"}, app="${displayName}".`,
+      );
       return;
     }
 
@@ -128,8 +183,11 @@ function evaluateAutoStart() {
       return;
     }
 
+    const playerStateVal = existsState(CC_PLAYER_STATE_ID)
+      ? getState(CC_PLAYER_STATE_ID)?.val
+      : "n/a";
     console.log(
-      `[Spotify-AutoStart] "${displayName}" playback detected on ${CONFIG.chromecastPrefix} -> starting Harmony Chromecast_Musik.`,
+      `[Spotify-AutoStart] "${displayName}" playback confirmed on ${CONFIG.chromecastPrefix} (trigger: ${triggerReason}, playing: ${getState(CC_PLAYING_ID)?.val}, player.state: ${playerStateVal}) -> starting Harmony Chromecast_Musik.`,
     );
     // ack: false triggers harmony-sprachsteuerung.js (with hub-busy retry & debounce)
     setState(CONFIG.targetHarmonySwitchId, true, false);
@@ -152,23 +210,39 @@ function init() {
     console.warn(`[Spotify-AutoStart] State not found: ${CC_DISPLAY_NAME_ID}`);
   }
 
-  // Listen to playing, player.state (1 = play), and displayName because cast apps
-  // update these states in varying order (and resume from pause flips player.state)
-  on({ id: CC_PLAYING_ID, change: "ne" }, () => {
-    evaluateAutoStart();
+  // Only schedule evaluation on positive start transitions; cancel immediately on stop/pause
+  on({ id: CC_PLAYING_ID, change: "ne" }, (obj) => {
+    if (obj.state?.val) {
+      scheduleAutoStartEvaluation("status.playing=true");
+    } else {
+      cancelPendingStart();
+    }
   });
 
-  on({ id: CC_PLAYER_STATE_ID, change: "ne" }, () => {
-    evaluateAutoStart();
+  on({ id: CC_PLAYER_STATE_ID, change: "ne" }, (obj) => {
+    if (isPlayerStatePlaying(obj.state?.val)) {
+      scheduleAutoStartEvaluation(`player.state=${obj.state?.val}`);
+    } else {
+      cancelPendingStart();
+    }
   });
 
-  on({ id: CC_DISPLAY_NAME_ID, change: "ne" }, () => {
-    evaluateAutoStart();
+  on({ id: CC_DISPLAY_NAME_ID, change: "ne" }, (obj) => {
+    if (isConfiguredAudioApp(obj.state?.val)) {
+      scheduleAutoStartEvaluation(`displayName=${obj.state?.val}`);
+    } else {
+      cancelPendingStart();
+    }
   });
 
   console.log(
     `[Spotify-AutoStart] Ready. Watching ${CONFIG.chromecastPrefix} for [${CONFIG.audioApps.join(", ")}].`,
   );
 }
+
+onStop((callback) => {
+  cancelPendingStart();
+  callback();
+}, 1000);
 
 init();
